@@ -19,13 +19,11 @@ namespace CampingRohani.Model
 
         // One-to-many: One contact person has many payments
         public ICollection<Payment> Payments { get; set; } = new List<Payment>();
-
         public string Name { get; set; } = "";
         public string Phone { get; set; } = "";
         public string AccountNumber { get; set; } = "";
         public string AccountName { get; set; } = "";
         public string BankName { get; set; } = "";
-
         public DateTime CreatedTime { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedTime { get; set; } = DateTime.UtcNow;
     }

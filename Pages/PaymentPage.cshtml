@@ -1,307 +1,342 @@
 ﻿@page
 @model CampingRohani.Pages.PaymentPageModel
+@using System.Globalization
 @{
-    ViewData["Title"] = "Payment";
+    ViewData["Title"] = "Pembayaran";
 }
 
 <section class="payment-section">
-    <div class="payment-container">
-        <!-- PAYMENT STATUS HEADER -->
-        <div class="payment-header" id="paymentHeader">
-            <div class="status-badge" data-status="notpaid">
-                <i data-feather="alert-circle"></i>
-                <div class="status-content">
-                    <h2>Status Pembayaran</h2>
-                    <p class="status-message" id="statusMessage">Belum Dibayar</p>
+    <div class="pay-shell">
+
+        <!-- STEPPER -->
+        <ol class="pay-stepper">
+            <li class="pay-step is-done">
+                <span class="pay-step-circle"><i data-feather="check"></i></span>
+                <span class="pay-step-label">Pilih camping</span>
+            </li>
+            <li class="pay-step-line" aria-hidden="true"></li>
+            <li class="pay-step is-done">
+                <span class="pay-step-circle"><i data-feather="check"></i></span>
+                <span class="pay-step-label">Data peserta</span>
+            </li>
+            <li class="pay-step-line" aria-hidden="true"></li>
+            <li class="pay-step is-active">
+                <span class="pay-step-circle">3</span>
+                <span class="pay-step-label">Pembayaran</span>
+            </li>
+        </ol>
+
+        <!-- HEADING -->
+        <p class="pay-kicker">Satu langkah lagi</p>
+        <h1 class="pay-heading">Selesaikan pembayaranmu.</h1>
+        <p class="pay-sub">Pilih contact person, transfer biaya camping, lalu unggah bukti pembayaran untuk diverifikasi panitia.</p>
+
+        @if (Model.Registration != null)
+        {
+            <!-- SUMMARY BAR -->
+            <div class="pay-summary">
+                <div class="pay-summary-col">
+                    <span class="pay-summary-label">Peserta</span>
+                    <strong>@Model.ParticipantName</strong>
+                    <span class="pay-status-pill status-@Model.StatusClass">@Model.StatusText</span>
+                </div>
+                <div class="pay-summary-col">
+                    <span class="pay-summary-label">Camping pilihan</span>
+                    <strong>@Model.CampName</strong>
+                    <span class="pay-summary-meta">
+                        @Model.CampDatesText@(string.IsNullOrWhiteSpace(Model.CampCity) ? "" : $" · {Model.CampCity}")
+                    </span>
+                </div>
+                <div class="pay-summary-col pay-summary-total">
+                    <span class="pay-summary-label">Total biaya</span>
+                    <strong>Rp@(Model.CampPrice.ToString("N0", new CultureInfo("id-ID")))</strong>
+                    <span class="pay-summary-meta">per peserta</span>
                 </div>
             </div>
-            <div class="payment-info">
-                <div class="info-item">
-                    <span class="info-label">Nama Peserta:</span>
-                    <span class="info-value" id="participantName">-</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Jenis Camping:</span>
-                    <span class="info-value" id="campName">-</span>
-                </div>
-                <div class="info-item">
-                    <span class="info-label">Total Biaya:</span>
-                    <span class="info-value" id="totalAmount">Rp 0</span>
-                </div>
-            </div>
-        </div>
 
-        <!-- PAYMENT CONTENT -->
-        <div class="payment-content">
-            <div class="payment-left">
-                <!-- CONTACT PERSONS BY REGION -->
-                <div class="contact-section">
-                    <h3 class="section-title">
-                        <i data-feather="map-pin"></i> Pilih Daerah Anda
-                    </h3>
+            @if (!string.IsNullOrEmpty(Model.SuccessMessage))
+            {
+                <div class="pay-alert pay-alert-success">@Model.SuccessMessage</div>
+            }
+            @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+            {
+                <div class="pay-alert pay-alert-error">@Model.ErrorMessage</div>
+            }
 
-                    <div class="region-selector">
-                        <div class="region-tabs">
-                            @if (Model.RegionsWithContacts != null && Model.RegionsWithContacts.Count > 0)
-                            {
-                                @foreach (var region in Model.RegionsWithContacts)
+            <form id="paymentForm" method="post" enctype="multipart/form-data" class="pay-layout">
+                <input type="hidden" name="RegistrationId" value="@Model.RegistrationId" />
+                <div class="form-wrapper d-flex flex-wrap justify-content-around">
+                    <!-- LEFT COLUMN -->
+                    <div class="pay-left">
+                        <!-- Langkah 01 -->
+                        <div class="pay-card">
+                            <span class="pay-step-tag">Langkah 01</span>
+                            <h2>Pilih contact person</h2>
+                            <p class="pay-card-sub">Pilih panitia dari daerahmu untuk menerima pembayaran.</p>
+
+                            <div class="pay-field">
+                                <label>Daerah</label>
+                                <select disabled>
+                                    <option>@Model.RegionName</option>
+                                </select>
+                            </div>
+
+                            <div class="pay-contact-list">
+                                @foreach (var contact in Model.ContactPersonsInRegion)
                                 {
-                                    <button type="button" class="region-tab" data-region-id="@region.RegionId">
-                                        <span>@region.Region.RegionName</span>
+                                    var isSelected = contact.ContactPersonId == Model.SelectedContactId;
+                                    <label class="pay-contact-card @(isSelected ? "is-selected" : "")"
+                                           data-name="@contact.Name"
+                                           data-phone="@contact.Phone"
+                                           data-bank="@contact.BankName"
+                                           data-account-number="@contact.AccountNumber"
+                                           data-account-name="@contact.AccountName">
+                                        <input type="radio" name="ContactPersonId" value="@contact.ContactPersonId"
+                                               @(isSelected ? "checked" : "") onchange="onContactChange(this)">
+                                        <span class="pay-contact-radio"></span>
+                                        <span class="pay-contact-info">
+                                            <strong>@contact.Name</strong>
+                                            <small>@contact.Phone</small>
+                                        </span>
+                                        <span class="pay-contact-action">@(isSelected ? "Dipilih" : "Pilih")</span>
+                                    </label>
+                                }
+                            </div>
+                        </div>
+
+                        <!-- Langkah 02 -->
+                        <div class="pay-card">
+                            <span class="pay-step-tag">Langkah 02</span>
+                            <h2>Transfer ke rekening ini</h2>
+                            <p class="pay-card-sub">Rekening contact person yang kamu pilih.</p>
+
+                            <div class="pay-bank">
+                                <div class="pay-bank-info">
+                                    <span class="pay-bank-name" id="bankName">@(Model.SelectedContact?.BankName ?? "-")</span>
+                                    <strong class="pay-account-number" id="accountNumber">@(Model.SelectedContact?.AccountNumber ?? "-")</strong>
+                                    <span class="pay-account-name" id="accountName">a.n. @(Model.SelectedContact?.AccountName ?? "-")</span>
+                                </div>
+                                <button type="button" class="pay-copy" onclick="copyAccountNumber()">Salin</button>
+                            </div>
+
+                            <div class="pay-due">
+                                <span>Jumlah pembayaran penuh</span>
+                                <strong>Rp@(Model.CampPrice.ToString("N0", new CultureInfo("id-ID")))</strong>
+                            </div>
+
+                            <p class="pay-hint">Pastikan detail rekening kepada panitia sebelum transfer.</p>
+                        </div>
+
+                        <!-- Help -->
+                        <div class="pay-help">
+                            <h3>Butuh bantuan pembayaran?</h3>
+                            <a id="waHelpLink" href="https://wa.me/@Model.SelectedContact?.Phone" target="_blank" rel="noopener noreferrer">
+                                Chat <span id="waHelpName">@(Model.SelectedContact?.Name ?? "panitia")</span> di WhatsApp
+                                <i data-feather="message-circle"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- RIGHT COLUMN -->
+                    <div class="pay-right">
+                        <div class="pay-card">
+                            <span class="pay-step-tag">Langkah 03</span>
+                            <h2>Konfirmasi pembayaran</h2>
+                            <p class="pay-card-sub">Sudah transfer? Lengkapi detail dan bukti di bawah ini.</p>
+
+                            <div class="pay-field">
+                                <label>Jenis pembayaran <span>*</span></label>
+                                <div class="pay-type-options">
+                                    <label class="pay-type-card is-selected">
+                                        <input type="radio" name="SelectedPaymentType" value="Full" checked onchange="onTypeChange(this)">
+                                        <span class="pay-type-radio"></span>
+                                        <span class="pay-type-info">
+                                            <strong>Pembayaran penuh</strong>
+                                            <small>Bayar seluruh biaya camping.</small>
+                                        </span>
+                                    </label>
+                                    <label class="pay-type-card">
+                                        <input type="radio" name="SelectedPaymentType" value="DP" onchange="onTypeChange(this)">
+                                        <span class="pay-type-radio"></span>
+                                        <span class="pay-type-info">
+                                            <strong>Cicilan / DP</strong>
+                                            <small>Bayar sebagian sebagai uang muka.</small>
+                                        </span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div class="pay-field">
+                                <label for="amountDisplay">Jumlah transfer <span>*</span></label>
+                                <div class="pay-amount">
+                                    <span class="pay-amount-prefix">Rp</span>
+                                    <input type="text" id="amountDisplay" inputmode="numeric"
+                                           value="@Model.CampPrice.ToString("N0", new CultureInfo("id-ID"))" required>
+                                    <input type="hidden" name="Amount" id="amountValue" value="@((long)Model.CampPrice)" />
+                                </div>
+                                <small class="pay-hint">Isi sesuai nominal yang benar-benar kamu transfer.</small>
+                            </div>
+
+                            <div class="pay-field">
+                                <label>Contact person terpilih</label>
+                                <div class="pay-selected-contact">
+                                    <strong id="selectedContactName">@(Model.SelectedContact?.Name ?? "-")</strong>
+                                    <small id="selectedContactMeta">@Model.RegionName · @(Model.SelectedContact?.BankName ?? "-") @(Model.SelectedContact?.AccountNumber ?? "")</small>
+                                </div>
+                            </div>
+
+                            <div class="pay-field">
+                                <label>Bukti transfer <span>*</span></label>
+                                <label class="pay-upload" id="uploadArea" for="proofImage">
+                                    <input type="file" id="proofImage" name="ProofImage" accept=".jpg,.jpeg,.png,.pdf" required>
+                                    <span class="pay-upload-icon"><i data-feather="upload"></i></span>
+                                    <span class="pay-upload-title">Klik untuk unggah atau tarik bukti ke sini</span>
+                                    <span class="pay-upload-hint">JPG, PNG, atau PDF · Maksimal 5 MB</span>
+                                </label>
+                                <div class="pay-upload-preview" id="uploadPreview" style="display: none;">
+                                    <img id="previewImage" src="" alt="Pratinjau bukti" />
+                                    <span id="previewFileName" class="pay-preview-name"></span>
+                                    <button type="button" class="pay-upload-remove" onclick="removeFile()" aria-label="Hapus">
+                                        <i data-feather="x"></i>
                                     </button>
-                                }
-                            }
-                        </div>
-
-                        <!-- CONTACT PERSON CARDS -->
-                        <div class="contact-cards">
-                            @if (Model.RegionsWithContacts != null && Model.RegionsWithContacts.Count > 0)
-                            {
-                                @foreach (var region in Model.RegionsWithContacts)
-                                {
-                                    <div class="region-contacts" id="region-@region.RegionId" style="display: none;">
-                                        @foreach (var contact in region.Region.ContactPersons)
-                                        {
-                                            <div class="contact-card">
-                                                <div class="contact-header">
-                                                    <h4>@contact.Name</h4>
-                                                    <span class="contact-role">Contact Person</span>
-                                                </div>
-                                                <div class="contact-body">
-                                                    <div class="contact-detail">
-                                                        <span class="detail-label">
-                                                            <i data-feather="phone"></i> Telepon:
-                                                        </span>
-                                                        <span class="detail-value">@contact.Phone</span>
-                                                    </div>
-                                                    <div class="contact-detail">
-                                                        <span class="detail-label">
-                                                            <i data-feather="bank"></i> Rekening:
-                                                        </span>
-                                                        <div class="bank-account">
-                                                            <input type="text" class="account-number" value="@contact.AccountNumber" readonly>
-                                                            <button type="button" class="btn-copy" onclick="copyToClipboard('@contact.AccountNumber')">
-                                                                <i data-feather="copy"></i> Salin
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                    <div class="contact-detail">
-                                                        <span class="detail-label">
-                                                            <i data-feather="user"></i> Atas Nama:
-                                                        </span>
-                                                        <span class="detail-value">@contact.AccountName</span>
-                                                    </div>
-                                                    <div class="contact-detail">
-                                                        <span class="detail-label">
-                                                            <i data-feather="building"></i> Bank:
-                                                        </span>
-                                                        <span class="detail-value">@contact.BankName</span>
-                                                    </div>
-                                                </div>
-                                                <div class="contact-footer">
-                                                    <button type="button" class="btn btn-select-contact" data-contact-id="@contact.ContactPersonId" data-contact-name="@contact.Name">
-                                                        Pilih
-                                                    </button>
-                                                </div>
-                                            </div>
-                                        }
-                                    </div>
-                                }
-                            }
-                        </div>
-                    </div>
-                </div>
-
-                <!-- PAYMENT TYPE SELECTION -->
-                <div class="payment-type-section">
-                    <h3 class="section-title">
-                        <i data-feather="credit-card"></i> Jenis Pembayaran
-                    </h3>
-
-                    <div class="payment-type-options">
-                        <div class="payment-option">
-                            <input type="radio" id="fullPayment" name="paymentType" value="FullPayment" checked>
-                            <label for="fullPayment" class="option-label">
-                                <span class="option-title">Pembayaran Penuh</span>
-                                <span class="option-desc">Bayar seluruh biaya camping sekaligus</span>
-                            </label>
-                        </div>
-
-                        <div class="payment-option">
-                            <input type="radio" id="depositPayment" name="paymentType" value="Deposit">
-                            <label for="depositPayment" class="option-label">
-                                <span class="option-title">Cicilan / DP</span>
-                                <span class="option-desc">Bayar sebagian sebagai uang muka</span>
-                            </label>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- PAYMENT FORM -->
-            <div class="payment-right">
-                <form id="paymentForm" method="post" enctype="multipart/form-data" class="payment-form">
-                    <input type="hidden" name="RegistrationId" id="RegistrationId" value="@Model.RegistrationId">
-                    <input type="hidden" name="ContactPersonId" id="ContactPersonId">
-                    <input type="hidden" name="PaymentType" id="PaymentType" value="FullPayment">
-
-                    <h3 class="section-title">
-                        <i data-feather="receipt"></i> Konfirmasi Pembayaran
-                    </h3>
-
-                    <!-- TRANSFER AMOUNT -->
-                    <div class="form-group">
-                        <label for="transferAmount" class="form-label">
-                            Jumlah Transfer <span class="required">*</span>
-                        </label>
-                        <div class="amount-input-group">
-                            <span class="currency">Rp</span>
-                            <input type="number" class="form-control amount-input" id="transferAmount" name="Amount" placeholder="0" min="0" step="1000" required>
-                        </div>
-                        <small class="form-hint">Masukkan jumlah yang sudah Anda transfer</small>
-                        <div class="amount-note" id="amountNote"></div>
-                    </div>
-
-                    <!-- TRANSFER DATE -->
-                    <div class="form-group">
-                        <label for="transferDate" class="form-label">
-                            Tanggal Transfer <span class="required">*</span>
-                        </label>
-                        <input type="datetime-local" class="form-control" id="transferDate" name="PaymentTime" required>
-                        <small class="form-hint">Tanggal dan waktu Anda melakukan transfer</small>
-                    </div>
-
-                    <!-- SELECTED CONTACT -->
-                    <div class="form-group">
-                        <label class="form-label">Contact Person Terpilih</label>
-                        <div class="selected-contact-box">
-                            <p id="selectedContactText" class="text-muted">Silakan pilih contact person di sebelah kiri</p>
-                            <div id="selectedContactInfo" style="display: none;">
-                                <div class="contact-info-item">
-                                    <span class="label">Nama:</span>
-                                    <span class="value" id="selectedContactName">-</span>
                                 </div>
-                                <div class="contact-info-item">
-                                    <span class="label">Telepon:</span>
-                                    <span class="value" id="selectedContactPhone">-</span>
-                                </div>
-                                <div class="contact-info-item">
-                                    <span class="label">Daerah:</span>
-                                    <span class="value" id="selectedContactRegion">-</span>
-                                </div>
+                                <small class="pay-hint">Pastikan nominal dan rekening tujuan terlihat jelas.</small>
+                            </div>
+
+                            <div class="pay-field">
+                                <label for="notes">Catatan (opsional)</label>
+                                <textarea id="notes" name="Notes" rows="3" placeholder="Tambahkan informasi pembayaran jika diperlukan."></textarea>
+                                <small class="pay-hint">Bukti akan diperiksa oleh panitia setelah kamu kirim.</small>
                             </div>
                         </div>
-                    </div>
 
-                    <!-- PROOF OF PAYMENT -->
-                    <div class="form-group">
-                        <label for="proofImage" class="form-label">
-                            Bukti Transfer <span class="required">*</span>
-                        </label>
-                        <div class="file-upload-area" id="fileUploadArea">
-                            <input type="file" id="proofImage" name="ProofImage" class="file-input" accept="image/*" required>
-                            <div class="upload-content">
-                                <i data-feather="upload-cloud"></i>
-                                <p class="upload-text">Drag dan drop atau klik untuk upload</p>
-                                <small class="upload-hint">Format: JPG, PNG, PDF (Max 5MB)</small>
-                            </div>
+                        <div class="pay-actions">
+                            <a href="/" class="pay-btn pay-btn-outline"><span aria-hidden="true">←</span> Kembali</a>
+                            <button type="submit" class="pay-btn pay-btn-gold" id="submitPaymentBtn">Kirim konfirmasi pembayaran</button>
                         </div>
-                        <div id="filePreview" class="file-preview" style="display: none;">
-                            <img id="previewImage" src="" alt="Preview">
-                            <button type="button" class="btn-remove-file" onclick="removeFile()">
-                                <i data-feather="x"></i>
-                            </button>
-                        </div>
+                        <p class="pay-hint pay-hint-center">Unggah bukti transfer sebelum mengirim konfirmasi.</p>
                     </div>
-
-                    <!-- NOTES -->
-                    <div class="form-group">
-                        <label for="notes" class="form-label">Catatan (Opsional)</label>
-                        <textarea class="form-control" id="notes" name="Notes" rows="3" placeholder="Catatan tambahan tentang pembayaran Anda..."></textarea>
-                    </div>
-
-                    <!-- ACTION BUTTONS -->
-                    <div class="form-actions">
-                        <button type="button" class="btn btn-secondary" onclick="goBack()">
-                            <i data-feather="arrow-left"></i> Kembali
-                        </button>
-                        <button type="submit" class="btn btn-submit">
-                            <i data-feather="send"></i> Kirim Pembayaran
-                        </button>
-                    </div>
-                </form>
-            </div>
-        </div>
+                </div>
+            </form>
+        }
+        else
+        {
+            <div class="pay-empty">Data pendaftaran tidak ditemukan.</div>
+        }
     </div>
 </section>
 
 @section Scripts {
     <script>
+        const CAMP_PRICE = @((long)Model.CampPrice);
+
+        function formatRupiah(value) {
+            if (!value) return '';
+            return value.toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+        }
+
+        function syncAmountForType() {
+            const type = document.querySelector('input[name="SelectedPaymentType"]:checked').value;
+            const display = document.getElementById('amountDisplay');
+            const hidden = document.getElementById('amountValue');
+
+            if (type === 'Full') {
+                display.value = formatRupiah(CAMP_PRICE);
+                hidden.value = CAMP_PRICE;
+                display.readOnly = true;
+            } else {
+                display.readOnly = false;
+                const digits = display.value.replace(/\D/g, '');
+                hidden.value = digits || '';
+            }
+        }
+
+        function onTypeChange(input) {
+            document.querySelectorAll('.pay-type-card').forEach(card => {
+                card.classList.toggle('is-selected', card.contains(input));
+            });
+            syncAmountForType();
+        }
+
+        function onContactChange(input) {
+            const card = input.closest('.pay-contact-card');
+
+            document.querySelectorAll('.pay-contact-card').forEach(c => {
+                c.classList.toggle('is-selected', c === card);
+                const action = c.querySelector('.pay-contact-action');
+                if (action) action.textContent = (c === card) ? 'Dipilih' : 'Pilih';
+            });
+
+            const name = card.dataset.name || '';
+            const phone = card.dataset.phone || '';
+            const bank = card.dataset.bank || '-';
+            const accountNumber = card.dataset.accountNumber || '-';
+            const accountName = card.dataset.accountName || '-';
+            const region = '@Model.RegionName';
+
+            document.getElementById('bankName').textContent = bank;
+            document.getElementById('accountNumber').textContent = accountNumber;
+            document.getElementById('accountName').textContent = 'a.n. ' + accountName;
+            document.getElementById('selectedContactName').textContent = name;
+            document.getElementById('selectedContactMeta').textContent = region + ' · ' + bank + ' ' + accountNumber;
+            document.getElementById('waHelpName').textContent = name || 'panitia';
+
+            const wa = document.getElementById('waHelpLink');
+            const digits = phone.replace(/\D/g, '');
+            wa.href = digits ? ('https://wa.me/' + digits) : '#';
+        }
+
+        function copyAccountNumber() {
+            const text = document.getElementById('accountNumber').textContent;
+            if (navigator.clipboard && text) {
+                navigator.clipboard.writeText(text);
+            }
+        }
+
+        function handleFileSelect(file) {
+            const maxSize = 5 * 1024 * 1024;
+            if (file.size > maxSize) {
+                alert('Ukuran file terlalu besar. Maksimal 5MB');
+                return;
+            }
+
+            const preview = document.getElementById('uploadPreview');
+            const image = document.getElementById('previewImage');
+            const fileName = document.getElementById('previewFileName');
+            const uploadArea = document.getElementById('uploadArea');
+
+            if (file.type.startsWith('image/')) {
+                const reader = new FileReader();
+                reader.onload = function (e) {
+                    image.src = e.target.result;
+                    image.style.display = 'block';
+                    fileName.textContent = '';
+                    preview.style.display = 'flex';
+                };
+                reader.readAsDataURL(file);
+            } else {
+                image.style.display = 'none';
+                image.src = '';
+                fileName.textContent = file.name;
+                preview.style.display = 'flex';
+            }
+
+            uploadArea.style.display = 'none';
+        }
+
+        function removeFile() {
+            document.getElementById('proofImage').value = '';
+            document.getElementById('uploadPreview').style.display = 'none';
+            document.getElementById('previewImage').src = '';
+            document.getElementById('previewFileName').textContent = '';
+            document.getElementById('uploadArea').style.display = 'flex';
+        }
+
         document.addEventListener('DOMContentLoaded', function () {
-            // Initialize feather icons
-            if (typeof feather !== 'undefined') {
-                feather.replace();
-            }
-
-            // Region tab functionality
-            const regionTabs = document.querySelectorAll('.region-tab');
-            regionTabs.forEach(tab => {
-                tab.addEventListener('click', function () {
-                    const regionId = this.dataset.regionId;
-                    showRegionContacts(regionId);
-
-                    // Update active tab
-                    regionTabs.forEach(t => t.classList.remove('active'));
-                    this.classList.add('active');
-                });
-            });
-
-            // Show first region by default
-            if (regionTabs.length > 0) {
-                regionTabs[0].click();
-            }
-
-            // Contact person selection
-            const contactButtons = document.querySelectorAll('.btn-select-contact');
-            contactButtons.forEach(button => {
-                button.addEventListener('click', function () {
-                    selectContact(this);
-                });
-            });
-
-            // Payment type change
-            const paymentTypeInputs = document.querySelectorAll('input[name="paymentType"]');
-            paymentTypeInputs.forEach(input => {
-                input.addEventListener('change', function () {
-                    document.getElementById('PaymentType').value = this.value;
-                    updateAmountNote();
-                });
-            });
-
-            // Amount input change
-            const amountInput = document.getElementById('transferAmount');
-            amountInput.addEventListener('input', updateAmountNote);
-
-            // File upload handling
-            const fileUploadArea = document.getElementById('fileUploadArea');
             const fileInput = document.getElementById('proofImage');
-
-            fileUploadArea.addEventListener('click', () => fileInput.click());
-            fileUploadArea.addEventListener('dragover', (e) => {
-                e.preventDefault();
-                fileUploadArea.classList.add('drag-over');
-            });
-            fileUploadArea.addEventListener('dragleave', () => {
-                fileUploadArea.classList.remove('drag-over');
-            });
-            fileUploadArea.addEventListener('drop', (e) => {
-                e.preventDefault();
-                fileUploadArea.classList.remove('drag-over');
-                if (e.dataTransfer.files.length > 0) {
-                    fileInput.files = e.dataTransfer.files;
-                    handleFileSelect(e.dataTransfer.files[0]);
-                }
-            });
+            const uploadArea = document.getElementById('uploadArea');
+            const display = document.getElementById('amountDisplay');
+            const hidden = document.getElementById('amountValue');
 
             fileInput.addEventListener('change', function () {
                 if (this.files.length > 0) {
@@ -309,146 +344,26 @@
                 }
             });
 
-            // Form submission
-            document.getElementById('paymentForm').addEventListener('submit', function (e) {
-                e.preventDefault();
-                if (validateForm()) {
-                    showConfirmationModal();
+            ['dragover', 'dragleave', 'drop'].forEach(evt => {
+                uploadArea.addEventListener(evt, function (e) { e.preventDefault(); });
+            });
+            uploadArea.addEventListener('dragover', () => uploadArea.classList.add('is-dragover'));
+            uploadArea.addEventListener('dragleave', () => uploadArea.classList.remove('is-dragover'));
+            uploadArea.addEventListener('drop', function (e) {
+                uploadArea.classList.remove('is-dragover');
+                if (e.dataTransfer.files.length > 0) {
+                    fileInput.files = e.dataTransfer.files;
+                    handleFileSelect(e.dataTransfer.files[0]);
                 }
             });
 
-            // Set default date to today
-            const today = new Date();
-            const isoString = today.toISOString().slice(0, 16);
-            document.getElementById('transferDate').value = isoString;
+            display.addEventListener('input', function () {
+                const digits = this.value.replace(/\D/g, '');
+                this.value = formatRupiah(digits);
+                hidden.value = digits;
+            });
+
+            syncAmountForType();
         });
-
-        function showRegionContacts(regionId) {
-            const regionContacts = document.querySelectorAll('.region-contacts');
-            regionContacts.forEach(el => el.style.display = 'none');
-            const selectedRegion = document.getElementById('region-' + regionId);
-            if (selectedRegion) {
-                selectedRegion.style.display = 'block';
-            }
-        }
-
-        function selectContact(button) {
-            const contactId = button.dataset.contactId;
-            const contactName = button.dataset.contactName;
-
-            document.getElementById('ContactPersonId').value = contactId;
-            document.getElementById('selectedContactText').style.display = 'none';
-            document.getElementById('selectedContactInfo').style.display = 'block';
-            document.getElementById('selectedContactName').textContent = contactName;
-
-            // Update button states
-            document.querySelectorAll('.btn-select-contact').forEach(btn => {
-                btn.classList.remove('active');
-            });
-            button.classList.add('active');
-        }
-
-        function updateAmountNote() {
-            const amount = parseFloat(document.getElementById('transferAmount').value) || 0;
-            const totalAmount = parseFloat(document.getElementById('totalAmount').dataset.amount) || 0;
-            const paymentType = document.querySelector('input[name="paymentType"]:checked').value;
-            const noteEl = document.getElementById('amountNote');
-
-            if (amount === 0) {
-                noteEl.innerHTML = '';
-                return;
-            }
-
-            if (paymentType === 'FullPayment') {
-                if (amount === totalAmount) {
-                    noteEl.innerHTML = '<span class="success">✓ Jumlah pembayaran sesuai</span>';
-                } else if (amount > totalAmount) {
-                    noteEl.innerHTML = '<span class="warning">⚠ Jumlah melebihi total biaya</span>';
-                } else {
-                    noteEl.innerHTML = '<span class="warning">⚠ Jumlah kurang dari total biaya</span>';
-                }
-            } else if (paymentType === 'Deposit') {
-                noteEl.innerHTML = '<span class="info">ℹ DP minimum 30% dari total biaya</span>';
-            }
-        }
-
-        function handleFileSelect(file) {
-            const maxSize = 5 * 1024 * 1024; // 5MB
-            if (file.size > maxSize) {
-                alert('Ukuran file terlalu besar. Maksimal 5MB');
-                return;
-            }
-
-            const reader = new FileReader();
-            reader.onload = function (e) {
-                const preview = document.getElementById('filePreview');
-                const previewImage = document.getElementById('previewImage');
-                previewImage.src = e.target.result;
-                preview.style.display = 'flex';
-                document.getElementById('fileUploadArea').style.display = 'none';
-            };
-            reader.readAsDataURL(file);
-        }
-
-        function removeFile() {
-            document.getElementById('proofImage').value = '';
-            document.getElementById('filePreview').style.display = 'none';
-            document.getElementById('fileUploadArea').style.display = 'block';
-        }
-
-        function copyToClipboard(text) {
-            navigator.clipboard.writeText(text).then(() => {
-                alert('Nomor rekening disalin!');
-            });
-        }
-
-        function validateForm() {
-            const contactPersonId = document.getElementById('ContactPersonId').value;
-            const amount = document.getElementById('transferAmount').value;
-            const proofImage = document.getElementById('proofImage').files.length;
-
-            if (!contactPersonId) {
-                alert('Silakan pilih contact person terlebih dahulu');
-                return false;
-            }
-
-            if (!amount || amount <= 0) {
-                alert('Silakan masukkan jumlah transfer yang valid');
-                return false;
-            }
-
-            if (proofImage === 0) {
-                alert('Silakan upload bukti transfer');
-                return false;
-            }
-
-            return true;
-        }
-
-        function showConfirmationModal() {
-            // Summary data
-            const summary = {
-                amount: document.getElementById('transferAmount').value,
-                paymentType: document.querySelector('input[name="paymentType"]:checked').value,
-                contact: document.getElementById('selectedContactName').textContent,
-                date: document.getElementById('transferDate').value
-            };
-
-            // Show confirmation (implement your modal here)
-            alert('Konfirmasi Pembayaran:\n' +
-                'Jumlah: Rp ' + parseInt(summary.amount).toLocaleString('id-ID') + '\n' +
-                'Jenis: ' + (summary.paymentType === 'FullPayment' ? 'Pembayaran Penuh' : 'DP') + '\n' +
-                'Contact: ' + summary.contact + '\n' +
-                'Tanggal: ' + new Date(summary.date).toLocaleString('id-ID'));
-
-            // Submit form
-            document.getElementById('paymentForm').submit();
-        }
-
-        function goBack() {
-            if (confirm('Kembali? Perubahan yang belum disimpan akan hilang.')) {
-                window.history.back();
-            }
-        }
     </script>
 }

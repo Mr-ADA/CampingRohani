@@ -12,9 +12,19 @@ namespace CampingRohani.Pages
         private readonly CampingRohaniContext _context;
         public List<ContactPerson> ContactPersons { get; private set; } = new();
         public List<Camp> Camps { get; private set; } = new();
-        
+
         [BindProperty(SupportsGet = true)]
         public string SearchRegion { get; set; } = string.Empty;
+
+        [BindProperty(SupportsGet = true)]
+        public string SearchPhone { get; set; } = string.Empty;
+
+        [BindProperty(SupportsGet = true)]
+        public string SearchRegistrationId { get; set; } = string.Empty;
+
+        public bool LookupPerformed { get; private set; }
+        public bool LookupNotFound { get; private set; }
+        public LookupResult? Lookup { get; private set; }
 
         public IndexModel(ILogger<IndexModel> logger, CampingRohaniContext context)
         {
@@ -24,10 +34,11 @@ namespace CampingRohani.Pages
 
         public async Task OnGetAsync()
         {
+            ViewData["BodyClass"] = "home-page";
+
             IQueryable<ContactPerson> contactQuery = _context.ContactPersons
                 .AsNoTracking()
-                .Include(contactPerson => contactPerson.Region)
-                .Where(contactPerson => contactPerson.Region.CampId == 1);
+                .Include(contactPerson => contactPerson.Region);
 
             if (!string.IsNullOrWhiteSpace(SearchRegion))
             {
@@ -38,11 +49,7 @@ namespace CampingRohani.Pages
                         $"%{searchValue}%"));
             }
 
-            // TODO: Load from database instead of hardcoding
-            ContactPersons = await _context.ContactPersons
-            .AsNoTracking()
-            .Include(contactPerson => contactPerson.Region)
-            .Where(contactPerson => contactPerson.Region.CampId == 1)
+            ContactPersons = await contactQuery
             .OrderBy(contactPerson => contactPerson.Region.RegionName)
             .ThenBy(contactPerson => contactPerson.Name)
             .ToListAsync();
@@ -51,6 +58,129 @@ namespace CampingRohani.Pages
                 AsNoTracking()
                 .OrderBy(camp => camp.StartDate)
                 .ToListAsync();
+
+            await PerformLookupAsync();
+        }
+
+        /// <summary>
+        /// "Cek Pendaftaran" lookup: find a registration by registration id,
+        /// then verify the phone matches (normalized digits, prefix-tolerant).
+        /// </summary>
+        private async Task PerformLookupAsync()
+        {
+            var phone = SearchPhone.Trim();
+            var code = SearchRegistrationId.Trim();
+
+            if (phone.Length == 0 || code.Length == 0)
+            {
+                return;
+            }
+
+            LookupPerformed = true;
+
+            var registration = await _context.Registrations
+                .AsNoTracking()
+                .Include(r => r.Participant)
+                .Include(r => r.Camp)
+                .Include(r => r.Payments)
+                .FirstOrDefaultAsync(r => r.RegistrationId == code);
+
+            if (registration is null || !PhonesMatch(registration.Participant.Phone, phone))
+            {
+                LookupNotFound = true;
+                return;
+            }
+
+            // Ignore the "NotPaid" placeholder when describing the latest payment.
+            var realPayments = registration.Payments
+                .Where(p => p.PaymentType != PaymentType.NotPaid)
+                .ToList();
+
+            var latestPayment = realPayments
+                .OrderByDescending(p => p.PaymentTime)
+                .FirstOrDefault();
+
+            // Only verified/success payments count as paid.
+            var totalPaid = registration.Payments
+                .Where(p => p.Status is PaymentStatus.Success or PaymentStatus.Verified)
+                .Sum(p => p.Amount);
+
+            var campPrice = registration.Camp?.Price ?? 0;
+
+            string statusText;
+            string statusClass;
+            if (latestPayment is null)
+            {
+                statusText = "Belum Dibayar";
+                statusClass = "notpaid";
+            }
+            else
+            {
+                (statusText, statusClass) = latestPayment.Status switch
+                {
+                    PaymentStatus.Success or PaymentStatus.Verified => ("Diterima / Lunas", "success"),
+                    PaymentStatus.Rejected => ("Ditolak", "rejected"),
+                    _ => ("Menunggu Verifikasi", "pending")
+                };
+            }
+
+            var paymentTypeText = latestPayment?.PaymentType switch
+            {
+                PaymentType.Full => "Pembayaran Penuh",
+                PaymentType.DP => "DP",
+                PaymentType.Transportation => "Transportasi",
+                PaymentType.CancelFull or PaymentType.CancelDP or PaymentType.CancelTransportation => "Pengembalian Dana",
+                _ => "Belum Ada Pembayaran"
+            };
+
+            Lookup = new LookupResult
+            {
+                ParticipantName = registration.Participant.Name,
+                RegistrationId = registration.RegistrationId,
+                CampName = registration.Camp?.CampName ?? "-",
+                StatusText = statusText,
+                StatusClass = statusClass,
+                PaymentTypeText = paymentTypeText,
+                TotalPaid = totalPaid,
+                Remaining = Math.Max(campPrice - totalPaid, 0)
+            };
+        }
+
+        /// <summary>
+        /// Phone match that tolerates formatting differences ("+62", "62", "0", spaces, dashes):
+        /// compares the digits; if full numbers differ, compares the last 9 digits.
+        /// </summary>
+        private static bool PhonesMatch(string stored, string input)
+        {
+            static string Digits(string s) => new string(s.Where(char.IsDigit).ToArray());
+
+            var a = Digits(stored);
+            var b = Digits(input);
+
+            if (a.Length == 0 || b.Length == 0)
+            {
+                return false;
+            }
+            if (a == b)
+            {
+                return true;
+            }
+
+            var tailA = a.Length > 9 ? a[^9..] : a;
+            var tailB = b.Length > 9 ? b[^9..] : b;
+            return tailA == tailB;
+        }
+
+        public class LookupResult
+        {
+            public string ParticipantName { get; set; } = "";
+            public string RegistrationId { get; set; } = "";
+            public string CampName { get; set; } = "-";
+            public string StatusText { get; set; } = "";
+            public string StatusClass { get; set; } = "";
+            public string PaymentTypeText { get; set; } = "";
+            public decimal TotalPaid { get; set; }
+            public decimal Remaining { get; set; }
         }
     }
 }

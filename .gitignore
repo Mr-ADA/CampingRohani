@@ -10,3 +10,4 @@ publish/
 *.log
 node_modules/
 wwwroot/lib/
+App_Data/

@@ -2,195 +2,241 @@
 @using System.Globalization
 @model IndexModel
 @{
-    ViewData["Title"] = "Home page";
+    ViewData["Title"] = "Camping Rohani";
 }
+
 <!-- ============================================
- HERO SECTION
- ============================================ -->
-
-    <!-- Hero Section Start -->
-    <section class="hero w-100 p-0 m-0" id="home">
-        <main class="content">
-            @* Hero section is only filled with posters, replacable every year *@
-        </main>
-    </section>
-    <!-- Hero Section End -->
-<!-- ============================================ -->
-
-    <!-- ============================================
-     REGISTRATION SECTION
+     HERO
      ============================================ -->
-    <section id="registration" class="registration-section">
-        <div class="registration-container">
-            <!-- Section Header -->
-            <div class="section-header">
-                <h2 class="section-title">
-                    <span>Pilih</span> Camping Sesuai Usiamu
-                </h2>
-                <p class="section-subtitle">Tiga pilihan camping menarik untuk berbagai kelompok umur dengan pengalaman rohani yang mendalam</p>
-            </div>
-
-            <!-- Event Cards -->
-            <div class="events-grid">
-                <!-- Camp Mahasiswa Card -->
-
-            @if (Model.Camps.Count > 0)
-            {
-                @foreach(var camp in Model.Camps)
-                {
-                    <div class="event-card">
-                        <div class="card-image">
-                            <div class="card-badge">
-                                <span class="badge-text">@camp.ParticipantCategory</span>
-                            </div>
-                        </div>
-
-                        <div class="card-content">
-                            <h3 class="card-title">@camp.CampName</h3>
-                            <p class="card-subtitle">@camp.ParticipantCategory</p>
-
-                            <div class="card-details">
-                                <div class="detail-row">
-                                    <i data-feather="calendar"></i>
-                                    <div>
-                                        <span class="detail-label">Tanggal</span>
-                                        <span class="detail-value">@camp.StartDate.ToString("dd MMMM", new CultureInfo("id-ID")) - @camp.EndDate.ToString("dd MMMM", new CultureInfo("id-ID")) @camp.StartDate.Year</span>
-                                    </div>
-                                </div>
-
-                                <div class="detail-row">
-                                    <i data-feather="map-pin"></i>
-                                    <div>
-                                        <span class="detail-label">Lokasi</span>
-                                        <span class="detail-value">@camp.CampLocation</span>
-                                    </div>
-                                </div>
-
-                                <div class="detail-row highlight">
-                                    <i data-feather="tag"></i>
-                                    <div>
-                                        <span class="detail-label">Harga</span>
-                                        <span class="detail-value">@camp.Price.ToString("C0", new CultureInfo("id-ID"))</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            @if(camp.IsRegistrationOpen && camp.StartDate > DateTime.UtcNow)
-                            {
-                                <a class="btn btn-register" asp-page="/RegistrationPage" asp-route-campId="@camp.CampId">
-                                    <i data-feather="arrow-right"></i> Daftar Sekarang
-                                </a>
-                            }
-                            else
-                            {
-                                <div class="registration-status closed text-danger">
-                                    <i data-feather="x-circle"></i>
-                                    <span>Pendaftaran Ditutup</span>
-                                </div>
-							}
-                        </div>
-                    </div>
-                }
-            }
-            </div>
+<section id="home" class="home-hero">
+    <div class="home-shell home-hero-grid">
+        <div class="home-hero-copy">
+            <span class="home-badge">Camping Rohani 2026</span>
+            <p class="home-eyebrow">Camping Rohani Muda – Mudi Katolik Se–Indonesia 2026</p>
+            <h1 class="home-hero-title">BE COURAGEOUS!</h1>
+            <blockquote class="home-quote">
+                <p>"I have told you these things, so that in me you may have peace. In this world you will have trouble. But take heart! I have overcome the world."</p>
+                <cite>John 16:33</cite>
+            </blockquote>
+            <a href="#camping" class="home-btn home-btn-gold">Temukan campmu <span aria-hidden="true">→</span></a>
         </div>
-    </section>
-    <!-- ========================================================================================= -->
+
+        <div class="home-hero-poster">
+            <div class="home-poster-card">
+                <img src="~/assets/poster2026.png" alt="Poster Camping Rohani 2026" />
+                <div class="home-poster-caption">
+                    <h3>BE COURAGEOUS!</h3>
+                    <p>"For I have overcome the world." – Yohanes 16:33</p>
+                </div>
+            </div>
+            <span class="home-poster-location">Pertapan Karmel - Malang</span>
+        </div>
+    </div>
+</section>
+
 <!-- ============================================
- CONTACT SECTION
- ============================================ -->
-<section id="contact" class="contact-section">
-    <!-- Contact Search -->
-    <div class="contact-container">
-        <div class="section-header">
-            <h2 class="section-title">
-                <i data-feather="phone"></i>
-                Hubungi Kami
-            </h2>
-            <p class="section-subtitle">Pilih daerah Anda dan hubungi contact person untuk pertanyaan lebih lanjut</p>
+     STEPS
+     ============================================ -->
+<section class="home-steps">
+    <div class="home-shell">
+        <div class="home-steps-card">
+            <div class="home-step">
+                <span class="home-step-num">01</span>
+                <div>
+                    <h3>Pilih camping</h3>
+                    <p>Temukan kegiatan yang sesuai usiamu.</p>
+                </div>
+            </div>
+            <div class="home-step">
+                <span class="home-step-num">02</span>
+                <div>
+                    <h3>Isi data dirimu</h3>
+                    <p>Daftar dengan data pribadi yang valid.</p>
+                </div>
+            </div>
+            <div class="home-step">
+                <span class="home-step-num">03</span>
+                <div>
+                    <h3>Selesaikan pembayaran</h3>
+                    <p>Transfer dan unggah bukti pembayaran.</p>
+                </div>
+            </div>
         </div>
+    </div>
+</section>
 
-        <!-- Contact Search Form -->
-        <form method="get" asp-page="/Index" class="contact-search-form mb-4">
-            <div class="search-input-group">
-                <input asp-for="SearchRegion"
-                       type="text"
-                       class="contact-search-input"
-                       placeholder="Cari nama wilayah (Jakarta, Bandung, Malang, dll)..."
-                       autocomplete="off" />
+<!-- ============================================
+     CAMPS
+     ============================================ -->
+<section id="camping" class="home-section home-camps">
+    <div class="home-shell">
+        <p class="home-kicker">Temukan perjalananmu</p>
+        <h2 class="home-heading">Camping untuk setiap langkah iman.</h2>
+        <p class="home-sub">Pilih kegiatan sesuai kelompok usiamu. Sampai jumpa di Pertapaan Karmel, Tumpang, Malang.</p>
 
-                <button type="submit" class="contact-search-button">
-                    <i data-feather="search"></i>
-                    Cari
-                </button>
+        @{
+            var campDescriptions = new[]
+            {
+                "Ruang untuk mengenal diri, membangun persahabatan, dan bertumbuh dalam iman.",
+                "Belajar mengenal Tuhan lewat kebersamaan yang hangat dan penuh sukacita.",
+                "Ambil jeda dari rutinitas. Temukan keberanian untuk menjalani panggilanmu."
+            };
+        }
 
-                @if (!string.IsNullOrWhiteSpace(Model.SearchRegion))
+        <div class="home-camp-grid">
+            @for (var i = 0; i < Model.Camps.Count; i++)
+            {
+                var camp = Model.Camps[i];
+                var isOpen = camp.IsRegistrationOpen && camp.StartDate > DateTime.UtcNow;
+                var description = campDescriptions[i % campDescriptions.Length];
+                var sameMonth = camp.StartDate.Month == camp.EndDate.Month && camp.StartDate.Year == camp.EndDate.Year;
+                var startText = camp.StartDate.ToString(sameMonth ? "dd" : "dd MMM", new CultureInfo("id-ID"));
+                var endText = camp.EndDate.ToString("dd MMMM yyyy", new CultureInfo("id-ID"));
+
+                <article class="home-camp-card @(isOpen ? "is-open" : "")">
+                    <div class="home-camp-top">
+                        <span class="home-camp-pill">@(isOpen ? "Pendaftaran terbuka" : "Camping 2026")</span>
+                        <span class="home-camp-number">@((i + 1).ToString("D2"))</span>
+                    </div>
+                    <h3 class="home-camp-title">@camp.CampName</h3>
+                    <p class="home-camp-meta">@camp.ParticipantCategory</p>
+                    <p class="home-camp-dates">@startText–@endText</p>
+                    <p class="home-camp-desc">@description</p>
+                    @if (isOpen)
+                    {
+                        <p class="home-camp-price">Rp@(camp.Price.ToString("N0", new CultureInfo("id-ID"))) / peserta</p>
+                        <a asp-page="/RegistrationPage" asp-route-campId="@camp.CampId" class="home-btn home-btn-gold home-btn-block">
+                            Daftar sekarang <span aria-hidden="true">→</span>
+                        </a>
+                    }
+                    else
+                    {
+                        <p class="home-camp-info">Informasi biaya melalui panitia</p>
+                        <a href="#kontak" class="home-btn home-btn-outline home-btn-block">Tanya panitia</a>
+                    }
+                </article>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ============================================
+     VALUES
+     ============================================ -->
+<section class="home-section home-values">
+    <div class="home-shell">
+        <h2 class="home-heading">Bersama, kita bertumbuh.</h2>
+        <p class="home-sub">Bukan sekadar pergi camping. Ini kesempatan untuk berhenti sejenak dan menemukan yang berarti.</p>
+
+        <div class="home-values-grid">
+            <div class="home-value">
+                <span class="home-value-num">01</span>
+                <h3>Doa &amp; refleksi</h3>
+                <p>Luangkan waktu untuk mendengar dan semakin dekat dengan Tuhan.</p>
+            </div>
+            <div class="home-value">
+                <span class="home-value-num">02</span>
+                <h3>Sahabat seperjalanan</h3>
+                <p>Berjumpa dengan teman-teman Katolik dari berbagai daerah.</p>
+            </div>
+            <div class="home-value">
+                <span class="home-value-num">03</span>
+                <h3>Semangat yang baru</h3>
+                <p>Pulang dengan keberanian dan makna baru dalam keseharian.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============================================
+     CHECK REGISTRATION
+     ============================================ -->
+<section id="cek" class="home-section home-check">
+    <div class="home-shell">
+        <div class="home-check-card">
+            <div class="home-check-copy">
+                <h2>Sudah mendaftar?</h2>
+                <p>Cek status pendaftaran dan pembayaranmu dengan nomor HP dan nomor registrasi.</p>
+            </div>
+
+            <div class="home-check-form-wrap">
+                <form method="get" asp-page="/Index" asp-fragment="cek" class="home-check-form">
+                    <div class="home-check-fields">
+                        <label>
+                            <span>Nomor HP / Whatsapp</span>
+                            <input asp-for="SearchPhone" type="tel" placeholder="Contoh: 0812 3456 7890" autocomplete="off" required>
+                        </label>
+                        <label>
+                            <span>Nomor registrasi</span>
+                            <input asp-for="SearchRegistrationId" type="text" placeholder="Contoh: TPM-0001" autocomplete="off" required>
+                        </label>
+                    </div>
+                    <button type="submit" class="home-btn home-btn-dark home-btn-block">
+                        Cek status <span aria-hidden="true">→</span>
+                    </button>
+                </form>
+
+                @if (Model.LookupPerformed)
                 {
-                    <a asp-page="/Index" class="contact-search-reset">
-                        <i data-feather="x"></i>
-                        Clear
-                    </a>
+                    @if (Model.LookupNotFound)
+                    {
+                        <div class="home-lookup home-lookup-empty">
+                            <p>Kamu belum mendaftar, Yuk daftar dulu!</p>
+                            <a href="#camping" class="home-btn home-btn-gold">Daftar sekarang</a>
+                        </div>
+                    }
+                    else if (Model.Lookup != null)
+                    {
+                        <div class="home-lookup">
+                            <div class="home-lookup-row"><span>Nama</span><strong>@Model.Lookup.ParticipantName</strong></div>
+                            <div class="home-lookup-row"><span>Nomor Registrasi</span><strong>@Model.Lookup.RegistrationId</strong></div>
+                            <div class="home-lookup-row"><span>Jenis Camping</span><strong>@Model.Lookup.CampName</strong></div>
+                            <div class="home-lookup-row"><span>Status Pembayaran</span><strong class="status-@Model.Lookup.StatusClass">@Model.Lookup.StatusText</strong></div>
+                            <div class="home-lookup-row"><span>Tipe Pembayaran</span><strong>@Model.Lookup.PaymentTypeText</strong></div>
+                            <div class="home-lookup-row"><span>Total Dibayar</span><strong>Rp @Model.Lookup.TotalPaid.ToString("N0", new CultureInfo("id-ID"))</strong></div>
+                            <div class="home-lookup-row"><span>Sisa Pembayaran</span><strong>Rp @Model.Lookup.Remaining.ToString("N0", new CultureInfo("id-ID"))</strong></div>
+                            <a asp-page="/PaymentPage" asp-route-registrationId="@Model.Lookup.RegistrationId" class="home-btn home-btn-dark">
+                                Lanjutkan Pembayaran
+                            </a>
+                        </div>
+                    }
                 }
             </div>
-        </form>
+        </div>
+    </div>
+</section>
 
-        <!-- Contact Grid -->
-        <div class="contact-grid">
-            @if (Model.ContactPersons.Count > 0)
-            {
-                @foreach (var contactPerson in Model.ContactPersons)
-                {
-                    <a href="https://wa.me/@contactPerson.Phone?text=Halo%2C%20saya%20ingin%20bertanya%20tentang%20Camping%20Rohani%202026"
-                       target="_blank"
-                       rel="noopener noreferrer"
-                       class="contact-card">
-                        <div class="contact-card-body">
-                            <h3>@contactPerson.Region.RegionName</h3>
+<!-- ============================================
+     CONTACT
+     ============================================ -->
+<section id="kontak" class="home-section home-contact">
+    <div class="home-shell">
+        <div class="home-contact-head">
+            <div>
+                <p class="home-kicker">Ada pertanyaan?</p>
+                <h2 class="home-heading">Kami siap menemani.</h2>
+                <p class="home-sub">Pilih contact person dari daerahmu untuk informasi dan bantuan pendaftaran.</p>
+            </div>
 
-                            <div class="contact-info">
-                                <p class="contact-person">
-                                    @contactPerson.Name
-                                </p>
-
-                                <p class="contact-phone">
-                                    <i data-feather="phone"></i>
-                                    @contactPerson.Phone
-                                </p>
-                            </div>
-                        </div>
-
-                        <div class="contact-card-footer">
-                            <span class="whatsapp-badge">
-                                <i data-feather="send"></i>
-                                Chat WhatsApp
-                            </span>
-                        </div>
-                    </a>
-                }
-            }
-            else if (!string.IsNullOrWhiteSpace(Model.SearchRegion))
-            {
-                <div class="contact-fallback">
-                    <i data-feather="search"></i>
-                    <p>
-                        Tidak ada contact person untuk wilayah <strong>"@Model.SearchRegion"</strong>.
-                    </p>
-                    <a asp-page="/Index" class="btn btn-sm btn-outline-primary mt-3">
-                        Lihat Semua Wilayah
-                    </a>
-                </div>
-			}
-            else
-            {
-                <div class="contact-fallback">
-                    <p>Belum ada contact person yang tersedia.</p>
-                </div>
-            }
+            <form method="get" asp-page="/Index" asp-fragment="kontak" class="home-contact-search">
+                <input asp-for="SearchRegion" type="text" placeholder="Cari daerah..." autocomplete="off">
+                <button type="submit" aria-label="Cari"><i data-feather="search"></i></button>
+            </form>
         </div>
 
-        <!-- Contact Fallback -->
-        <div class="contact-fallback" id="contactFallback" style="display: none;">
-            <p>Daftar contact person sedang dimuat. Silakan coba lagi dalam beberapa saat.</p>
+        <div class="home-contact-grid">
+            @foreach (var contactPerson in Model.ContactPersons)
+            {
+                <article class="home-contact-card">
+                    <p class="home-contact-region">@contactPerson.Region.RegionName</p>
+                    <h3>@contactPerson.Name</h3>
+                    <p class="home-contact-phone">@contactPerson.Phone</p>
+                    <a href="https://wa.me/@contactPerson.Phone?text=Halo%2C%20saya%20ingin%20bertanya%20tentang%20Camping%20Rohani%202026"
+                       target="_blank" rel="noopener noreferrer" class="home-contact-wa">
+                        Chat WhatsApp <i data-feather="message-circle"></i>
+                    </a>
+                </article>
+            }
         </div>
     </div>
 </section>

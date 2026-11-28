@@ -1,0 +1,60 @@
+@page "/admin/logs"
+@model LogsModel
+@{
+    ViewData["Title"] = "Error Logs";
+}
+
+<div class="container mt-5">
+    <div class="row">
+        <div class="col-md-12">
+            <h2>Application Error Logs</h2>
+            <p class="text-muted">Logs are retained for 30 days and automatically deleted afterward.</p>
+        </div>
+    </div>
+
+    <div class="row mt-4">
+        <div class="col-md-3">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Available Logs</h5>
+                </div>
+                <div class="card-body" style="max-height: 400px; overflow-y: auto;">
+                    @if (Model.AvailableLogs.Count > 0)
+                    {
+                        <div class="list-group">
+                            @foreach (var logFile in Model.AvailableLogs)
+                            {
+                                <a href="?selectedLog=@logFile"
+                                   class="list-group-item list-group-item-action @(Model.SelectedLogFile == logFile ? "active" : "")">
+                                    @logFile
+                                </a>
+                            }
+                        </div>
+                    }
+                    else
+                    {
+                        <p class="text-muted">No logs available</p>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-9">
+            <div class="card">
+                <div class="card-header">
+                    <h5>Log Content</h5>
+                </div>
+                <div class="card-body">
+                    @if (!string.IsNullOrEmpty(Model.SelectedLogContent))
+                    {
+                        <pre style="max-height: 600px; overflow-y: auto; background-color: #f5f5f5; padding: 15px; border-radius: 5px;">@Model.SelectedLogContent</pre>
+                    }
+                    else
+                    {
+                        <p class="text-muted">Select a log file to view its content</p>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -25,6 +25,10 @@ namespace CampingRohani.Migrations
                         .ValueGeneratedOnAdd()
                         .HasColumnType("int");
 
+                    b.Property<string>("CampCode")
+                        .IsRequired()
+                        .HasColumnType("varchar(255)");
+
                     b.Property<string>("CampLocation")
                         .IsRequired()
                         .HasColumnType("longtext");
@@ -61,6 +65,9 @@ namespace CampingRohani.Migrations
 
                     b.HasKey("CampId");
 
+                    b.HasIndex("CampCode")
+                        .IsUnique();
+
                     b.ToTable("Camps", (string)null);
                 });
 
@@ -82,9 +89,6 @@ namespace CampingRohani.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
-                    b.Property<int?>("CampId")
-                        .HasColumnType("int");
-
                     b.Property<DateTime>("CreatedTime")
                         .HasColumnType("datetime(6)");
 
@@ -103,8 +107,6 @@ namespace CampingRohani.Migrations
                         .HasColumnType("datetime(6)");
 
                     b.HasKey("ContactPersonId");
-
-                    b.HasIndex("CampId");
 
                     b.HasIndex("RegionId");
 
@@ -131,6 +133,9 @@ namespace CampingRohani.Migrations
                         .IsRequired()
                         .HasColumnType("longtext");
 
+                    b.Property<int>("IdNum")
+                        .HasColumnType("int");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(200)
@@ -150,6 +155,9 @@ namespace CampingRohani.Migrations
                     b.Property<DateTime>("RegistrationTime")
                         .HasColumnType("datetime(6)");
 
+                    b.Property<int?>("TransportSectionId")
+                        .HasColumnType("int");
+
                     b.Property<DateTime>("UpdatedTime")
                         .HasColumnType("datetime(6)");
 
@@ -157,7 +165,23 @@ namespace CampingRohani.Migrations
 
                     b.HasIndex("RegionId");
 
+                    b.HasIndex("TransportSectionId");
+
                     b.ToTable("Participants", (string)null);
+                });
+
+            modelBuilder.Entity("CampingRohani.Model.ParticipantCounter", b =>
+                {
+                    b.Property<int>("Year")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("LastRunningNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("Year");
+
+                    b.ToTable("ParticipantCounters", (string)null);
                 });
 
             modelBuilder.Entity("CampingRohani.Model.Payment", b =>
@@ -169,9 +193,6 @@ namespace CampingRohani.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
-                    b.Property<int?>("CampId")
-                        .HasColumnType("int");
-
                     b.Property<int?>("ContactPersonId")
                         .HasColumnType("int");
 
@@ -181,6 +202,12 @@ namespace CampingRohani.Migrations
                     b.Property<string>("DirectoryProofImage")
                         .HasColumnType("longtext");
 
+                    b.Property<int>("IdNum")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Notes")
+                        .HasColumnType("longtext");
+
                     b.Property<DateTime>("PaymentTime")
                         .HasColumnType("datetime(6)");
 
@@ -188,7 +215,11 @@ namespace CampingRohani.Migrations
                         .HasColumnType("int");
 
                     b.Property<string>("RegistrationId")
+                        .IsRequired()
                         .HasColumnType("varchar(255)");
+
+                    b.Property<string>("RejectionReason")
+                        .HasColumnType("longtext");
 
                     b.Property<int>("Status")
                         .HasColumnType("int");
@@ -198,14 +229,27 @@ namespace CampingRohani.Migrations
 
                     b.HasKey("PaymentId");
 
-                    b.HasIndex("CampId");
-
                     b.HasIndex("ContactPersonId");
 
-                    b.HasIndex("RegistrationId")
-                        .IsUnique();
+                    b.HasIndex("RegistrationId");
 
                     b.ToTable("Payments", (string)null);
+                });
+
+            modelBuilder.Entity("CampingRohani.Model.PaymentCounter", b =>
+                {
+                    b.Property<int>("CampId")
+                        .HasColumnType("int");
+
+                    b.Property<DateOnly>("CounterDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("LastRunningNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("CampId", "CounterDate");
+
+                    b.ToTable("PaymentCounters", (string)null);
                 });
 
             modelBuilder.Entity("CampingRohani.Model.Region", b =>
@@ -238,7 +282,7 @@ namespace CampingRohani.Migrations
                     b.Property<string>("RegistrationId")
                         .HasColumnType("varchar(255)");
 
-                    b.Property<int?>("CampId")
+                    b.Property<int>("CampId")
                         .HasColumnType("int");
 
                     b.Property<DateTime>("CreatedTime")
@@ -247,9 +291,6 @@ namespace CampingRohani.Migrations
                     b.Property<string>("ParticipantId")
                         .IsRequired()
                         .HasColumnType("varchar(255)");
-
-                    b.Property<string>("PaymentId")
-                        .HasColumnType("longtext");
 
                     b.Property<DateTime>("RegistrationTime")
                         .HasColumnType("datetime(6)");
@@ -261,7 +302,7 @@ namespace CampingRohani.Migrations
 
                     b.HasIndex("CampId");
 
-                    b.HasIndex("ParticipantId")
+                    b.HasIndex("ParticipantId", "CampId")
                         .IsUnique();
 
                     b.ToTable("Registrations", (string)null);
@@ -286,6 +327,7 @@ namespace CampingRohani.Migrations
                         .HasColumnType("longtext");
 
                     b.Property<string>("RegistrationId")
+                        .IsRequired()
                         .HasColumnType("varchar(255)");
 
                     b.HasKey("RegistrationContactPersonId");
@@ -295,19 +337,85 @@ namespace CampingRohani.Migrations
                     b.HasIndex("RegistrationId", "ContactPersonId")
                         .IsUnique();
 
-                    b.HasIndex("RegistrationId", "IsPrimary")
-                        .IsUnique()
-                        .HasFilter("[IsPrimary] = 1");
-
                     b.ToTable("RegistrationContactPersons", (string)null);
+                });
+
+            modelBuilder.Entity("CampingRohani.Model.RegistrationCounter", b =>
+                {
+                    b.Property<int>("CampId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("LastRunningNumber")
+                        .HasColumnType("int");
+
+                    b.HasKey("CampId");
+
+                    b.ToTable("RegistrationCounters", (string)null);
+                });
+
+            modelBuilder.Entity("CampingRohani.Model.TransportSection", b =>
+                {
+                    b.Property<int>("TransportSectionId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    b.Property<int>("CampId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("Capacity")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Cost")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime>("CreatedTime")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<string>("DeparturePoint")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("DepartureTime")
+                        .HasColumnType("datetime(6)");
+
+                    b.Property<decimal>("MarkupPercent")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("PicName")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<string>("PicPhone")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<decimal>("Price")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<string>("Route")
+                        .IsRequired()
+                        .HasColumnType("longtext");
+
+                    b.Property<DateTime>("UpdatedTime")
+                        .HasColumnType("datetime(6)");
+
+                    b.HasKey("TransportSectionId");
+
+                    b.HasIndex("CampId");
+
+                    b.ToTable("TransportSections", (string)null);
                 });
 
             modelBuilder.Entity("CampingRohani.Model.ContactPerson", b =>
                 {
-                    b.HasOne("CampingRohani.Model.Camp", null)
-                        .WithMany("ContactPersons")
-                        .HasForeignKey("CampId");
-
                     b.HasOne("CampingRohani.Model.Region", "Region")
                         .WithMany("ContactPersons")
                         .HasForeignKey("RegionId")
@@ -322,29 +430,31 @@ namespace CampingRohani.Migrations
                     b.HasOne("CampingRohani.Model.Region", "Region")
                         .WithMany()
                         .HasForeignKey("RegionId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
+                    b.HasOne("CampingRohani.Model.TransportSection", "TransportSection")
+                        .WithMany("Participants")
+                        .HasForeignKey("TransportSectionId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.Navigation("Region");
+
+                    b.Navigation("TransportSection");
                 });
 
             modelBuilder.Entity("CampingRohani.Model.Payment", b =>
                 {
-                    b.HasOne("CampingRohani.Model.Camp", "Camp")
-                        .WithMany()
-                        .HasForeignKey("CampId");
-
                     b.HasOne("CampingRohani.Model.ContactPerson", "ContactPerson")
                         .WithMany("Payments")
                         .HasForeignKey("ContactPersonId")
                         .OnDelete(DeleteBehavior.NoAction);
 
                     b.HasOne("CampingRohani.Model.Registration", "Registration")
-                        .WithOne("Payment")
-                        .HasForeignKey("CampingRohani.Model.Payment", "RegistrationId")
-                        .OnDelete(DeleteBehavior.NoAction);
-
-                    b.Navigation("Camp");
+                        .WithMany("Payments")
+                        .HasForeignKey("RegistrationId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
 
                     b.Navigation("ContactPerson");
 
@@ -367,11 +477,12 @@ namespace CampingRohani.Migrations
                     b.HasOne("CampingRohani.Model.Camp", "Camp")
                         .WithMany("Registrations")
                         .HasForeignKey("CampId")
-                        .OnDelete(DeleteBehavior.NoAction);
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
 
                     b.HasOne("CampingRohani.Model.Participant", "Participant")
-                        .WithOne("Registration")
-                        .HasForeignKey("CampingRohani.Model.Registration", "ParticipantId")
+                        .WithMany("Registrations")
+                        .HasForeignKey("ParticipantId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
 
@@ -391,20 +502,32 @@ namespace CampingRohani.Migrations
                     b.HasOne("CampingRohani.Model.Registration", "Registration")
                         .WithMany("ContactPersonAssignments")
                         .HasForeignKey("RegistrationId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.Navigation("ContactPerson");
 
                     b.Navigation("Registration");
                 });
 
+            modelBuilder.Entity("CampingRohani.Model.TransportSection", b =>
+                {
+                    b.HasOne("CampingRohani.Model.Camp", "Camp")
+                        .WithMany("TransportSections")
+                        .HasForeignKey("CampId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.Navigation("Camp");
+                });
+
             modelBuilder.Entity("CampingRohani.Model.Camp", b =>
                 {
-                    b.Navigation("ContactPersons");
-
                     b.Navigation("Regions");
 
                     b.Navigation("Registrations");
+
+                    b.Navigation("TransportSections");
                 });
 
             modelBuilder.Entity("CampingRohani.Model.ContactPerson", b =>
@@ -416,7 +539,7 @@ namespace CampingRohani.Migrations
 
             modelBuilder.Entity("CampingRohani.Model.Participant", b =>
                 {
-                    b.Navigation("Registration");
+                    b.Navigation("Registrations");
                 });
 
             modelBuilder.Entity("CampingRohani.Model.Region", b =>
@@ -428,7 +551,12 @@ namespace CampingRohani.Migrations
                 {
                     b.Navigation("ContactPersonAssignments");
 
-                    b.Navigation("Payment");
+                    b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("CampingRohani.Model.TransportSection", b =>
+                {
+                    b.Navigation("Participants");
                 });
 #pragma warning restore 612, 618
         }

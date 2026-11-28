@@ -4,6 +4,7 @@
     {
         Pending,
         Verified,
-        Success
+        Success,
+        Rejected
     }
 }

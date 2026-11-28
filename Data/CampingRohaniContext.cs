@@ -12,6 +12,10 @@ namespace CampingRohani.Data
         public DbSet<Region> Regions { get; set; }
         public DbSet<Registration> Registrations { get; set; }
         public DbSet<RegistrationContactPerson> RegistrationContactPersons { get; set; }
+        public DbSet<RegistrationCounter> RegistrationCounters { get; set; }
+        public DbSet<PaymentCounter> PaymentCounters { get; set; }
+        public DbSet<ParticipantCounter> ParticipantCounters { get; set; }
+        public DbSet<TransportSection> TransportSections { get; set; }
 
         public CampingRohaniContext(DbContextOptions<CampingRohaniContext> options)
             : base(options)
@@ -27,16 +31,19 @@ namespace CampingRohani.Data
             modelBuilder.Entity<Region>().ToTable("Regions");
             modelBuilder.Entity<Registration>().ToTable("Registrations");
             modelBuilder.Entity<RegistrationContactPerson>().ToTable("RegistrationContactPersons");
+            modelBuilder.Entity<RegistrationCounter>().ToTable("RegistrationCounters");
+            modelBuilder.Entity<PaymentCounter>().ToTable("PaymentCounters");
+            modelBuilder.Entity<ParticipantCounter>().ToTable("ParticipantCounters");
+            modelBuilder.Entity<TransportSection>().ToTable("TransportSections");
+
+            // Composite key: one payment sequence per camp per day
+            modelBuilder.Entity<PaymentCounter>()
+                .HasKey(pc => new { pc.CampId, pc.CounterDate });
 
             // ===== CAMP =====
             modelBuilder.Entity<Camp>()
-                .Property(c => c.CreatedTime);
-            modelBuilder.Entity<Camp>()
-                .Property(c => c.UpdatedTime);
-
-            modelBuilder.Entity<Region>()
-                .Property(r => r.RegionId)
-                .ValueGeneratedNever();
+                .HasIndex(c => c.CampCode)
+                .IsUnique();
 
             // One-to-many: Camp -> Regions
             modelBuilder.Entity<Camp>()
@@ -52,11 +59,17 @@ namespace CampingRohani.Data
                 .HasForeignKey(r => r.CampId)
                 .OnDelete(DeleteBehavior.NoAction);
 
+            // One-to-many: Camp -> TransportSections
+            modelBuilder.Entity<Camp>()
+                .HasMany(c => c.TransportSections)
+                .WithOne(t => t.Camp)
+                .HasForeignKey(t => t.CampId)
+                .OnDelete(DeleteBehavior.NoAction);
+
             // ===== REGION =====
             modelBuilder.Entity<Region>()
-                .Property(r => r.CreatedTime);
-            modelBuilder.Entity<Region>()
-                .Property(r => r.UpdatedTime);
+                .Property(r => r.RegionId)
+                .ValueGeneratedNever();
 
             // One-to-many: Region -> ContactPersons
             modelBuilder.Entity<Region>()
@@ -66,17 +79,12 @@ namespace CampingRohani.Data
                 .OnDelete(DeleteBehavior.NoAction);
 
             // ===== CONTACT PERSON =====
-            modelBuilder.Entity<ContactPerson>()
-                .Property(cp => cp.CreatedTime);
-            modelBuilder.Entity<ContactPerson>()
-                .Property(cp => cp.UpdatedTime);
-
-            // One-to-many: ContactPerson -> Registrations
+            // One-to-many: ContactPerson -> RegistrationContactPersons (junction)
             modelBuilder.Entity<ContactPerson>()
                 .HasMany(cp => cp.AssignedRegistrations)
-                .WithOne(r => r.ContactPerson)
-                .HasForeignKey(r => r.ContactPersonId)
-                .OnDelete(DeleteBehavior.NoAction);
+                .WithOne(rcp => rcp.ContactPerson)
+                .HasForeignKey(rcp => rcp.ContactPersonId)
+                .OnDelete(DeleteBehavior.Restrict);
 
             // One-to-many: ContactPerson -> Payments
             modelBuilder.Entity<ContactPerson>()
@@ -86,77 +94,66 @@ namespace CampingRohani.Data
                 .OnDelete(DeleteBehavior.NoAction);
 
             // ===== PARTICIPANT =====
+            // Many-to-one: Participant -> Region
             modelBuilder.Entity<Participant>()
-                .Property(p => p.CreatedTime);
-            modelBuilder.Entity<Participant>()
-                .Property(p => p.UpdatedTime);
+                .HasOne(p => p.Region)
+                .WithMany()
+                .HasForeignKey(p => p.RegionId)
+                .OnDelete(DeleteBehavior.NoAction);
 
-            // One-to-one: Participant -> Registration
+            // Many-to-one: Participant -> TransportSection
             modelBuilder.Entity<Participant>()
-                .HasOne(p => p.Registration)
+                .HasOne(p => p.TransportSection)
+                .WithMany(t => t.Participants)
+                .HasForeignKey(p => p.TransportSectionId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // One-to-many: Participant -> Registrations
+            modelBuilder.Entity<Participant>()
+                .HasMany(p => p.Registrations)
                 .WithOne(r => r.Participant)
-                .HasForeignKey<Registration>(r => r.ParticipantId)
+                .HasForeignKey(r => r.ParticipantId)
                 .OnDelete(DeleteBehavior.NoAction);
 
             // ===== REGISTRATION =====
+            // One registration per participant per camp (BR-11)
             modelBuilder.Entity<Registration>()
-                .Property(r => r.CreatedTime);
-            modelBuilder.Entity<Registration>()
-                .Property(r => r.UpdatedTime);
+                .HasIndex(r => new { r.ParticipantId, r.CampId })
+                .IsUnique();
 
-            // One-to-one: Registration -> Payment
+            // One-to-many: Registration -> Payments
             modelBuilder.Entity<Registration>()
-                .HasOne(r => r.Payment)
+                .HasMany(r => r.Payments)
                 .WithOne(p => p.Registration)
-                .HasForeignKey<Payment>(p => p.RegistrationId)
-                .IsRequired(false)
+                .HasForeignKey(p => p.RegistrationId)
                 .OnDelete(DeleteBehavior.NoAction);
 
+            // One-to-many: Registration -> RegistrationContactPersons (junction)
             modelBuilder.Entity<Registration>()
-            .HasMany(cpr => cpr.ContactPersonAssignments)
-            .WithOne(cp => cp.Registration)
-            .HasForeignKey(p => p.RegistrationId)
-            .IsRequired(false)
-            .OnDelete(DeleteBehavior.NoAction);
+                .HasMany(r => r.ContactPersonAssignments)
+                .WithOne(rcp => rcp.Registration)
+                .HasForeignKey(rcp => rcp.RegistrationId)
+                .OnDelete(DeleteBehavior.Cascade);
 
             // ===== PAYMENT =====
-            modelBuilder.Entity<Payment>()
-                .Property(p => p.CreatedTime);
-            modelBuilder.Entity<Payment>()
-                .Property(p => p.UpdatedTime);
             modelBuilder.Entity<Payment>()
                 .Property(p => p.Amount)
                 .HasPrecision(18, 2);
 
+            // ===== TRANSPORT SECTION =====
+            modelBuilder.Entity<TransportSection>()
+                .Property(t => t.Cost).HasPrecision(18, 2);
+            modelBuilder.Entity<TransportSection>()
+                .Property(t => t.MarkupPercent).HasPrecision(18, 2);
+            modelBuilder.Entity<TransportSection>()
+                .Property(t => t.Price).HasPrecision(18, 2);
+
             // ===== REGISTRATION_CONTACT_PERSON (Junction Table) =====
-            modelBuilder.Entity<RegistrationContactPerson>()
-                .ToTable("RegistrationContactPersons");
-
-            modelBuilder.Entity<RegistrationContactPerson>()
-                .HasOne(rcp => rcp.Registration)
-                .WithMany(r => r.ContactPersonAssignments)
-                .HasForeignKey(rcp => rcp.RegistrationId)
-                .OnDelete(DeleteBehavior.Cascade);
-
-            modelBuilder.Entity<RegistrationContactPerson>()
-                .HasOne(rcp => rcp.ContactPerson)
-                .WithMany(cp => cp.AssignedRegistrations)
-                .HasForeignKey(rcp => rcp.ContactPersonId)
-                .OnDelete(DeleteBehavior.Restrict);
-
-            // Ensure composite key uniqueness (one registration + one contact person)
             modelBuilder.Entity<RegistrationContactPerson>()
                 .HasIndex(rcp => new { rcp.RegistrationId, rcp.ContactPersonId })
                 .IsUnique();
-
-            // Only one primary contact per registration
-            modelBuilder.Entity<RegistrationContactPerson>()
-                .HasIndex(rcp => new { rcp.RegistrationId, rcp.IsPrimary })
-                .IsUnique()
-                .HasFilter("[IsPrimary] = 1");
 
             base.OnModelCreating(modelBuilder);
         }
     }
 }
-

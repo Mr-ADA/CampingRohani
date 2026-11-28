@@ -15,22 +15,29 @@
     <!-- Feather icons -->
     <script src="https://unpkg.com/feather-icons"></script>
 </head>
-<body>
-    <header>
-        <!-- Navbar  Start-->
-        <nav class="navbar">
-            <a href="#" class="navbar-logo">Camping<span> Rohani</span>.</a>
-            <div class="navbar-nav d-inline-block">
-                <a asp-page="/Index" asp-fragment="home">Home</a>
-                <a asp-page="/Index" asp-fragment="about">Tentang Kami</a>
-                <a asp-page="/Index" asp-fragment="registration">Registrasi</a>
-                <a asp-page="/Index" asp-fragment="contact">Kontak</a>
+<body class="@ViewData["BodyClass"]">
+    <header class="site-header">
+        <nav class="nav-container" aria-label="Main navigation">
+            <a asp-page="/Index" asp-fragment="home" class="nav-brand">Camping Rohani</a>
+
+            <div class="nav-links" id="primaryNav">
+                <a asp-page="/Index" asp-fragment="home">Beranda</a>
+                <a asp-page="/Index" asp-fragment="camping">Pilihan camping</a>
+                <a asp-page="/Index" asp-fragment="kontak">Kontak</a>
+                <a asp-page="/Index" asp-fragment="cek" class="nav-cta-mobile">Daftar Yuk!</a>
             </div>
-            <div class="navbar-extra">
-                <a href="#" id="hamburger-registration"><i data-feather="registration"></i></a>
-            </div>
+
+            <a asp-page="/Index" asp-fragment="cek" class="nav-cta">Daftar Yuk!</a>
+
+            <button type="button"
+                    class="nav-toggle"
+                    id="navToggle"
+                    aria-label="Toggle navigation"
+                    aria-controls="primaryNav"
+                    aria-expanded="false">
+                <i data-feather="menu"></i>
+            </button>
         </nav>
-        <!-- Navbar  End-->
     </header>
     <div class="w-100 p-0">
         <main role="main" class="m-0 p-0">
@@ -38,19 +45,24 @@
         </main>
     </div>
 
-    <footer class="border-top footer text-white">
-        <div class="container">
-            &copy; 2027 Komunitas Tritunggal Mahakudus
-        </div>
-        <div class="container">
-            ADA - AML
-        </div>
-    </footer>
+    @if (ViewData["ThinFooter"] is true)
+    {
+        <footer class="site-footer-text">
+            <div class="site-footer-text-inner">Camping Rohani · Berani melangkah, bertumbuh bersama.</div>
+        </footer>
+    }
+    else
+    {
+        <footer class="site-footer">
+            <div class="site-footer-inner">
+                <span class="site-footer-brand">Camping Rohani</span>
+            </div>
+        </footer>
+    }
 
     <script>
         feather.replace();
     </script>
-    <script src="site.js"></script>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

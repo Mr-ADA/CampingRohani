@@ -4,6 +4,8 @@ using Microsoft.AspNetCore.Mvc.RazorPages;
 using System;
 using Microsoft.EntityFrameworkCore;
 using CampingRohani.Data;
+using CampingRohani.Helper;
+using CampingRohani.Services;
 
 namespace CampingRohani.Pages
 {
@@ -11,10 +13,14 @@ namespace CampingRohani.Pages
     {
 
         private readonly CampingRohaniContext _context;
+        private readonly ClsCommon _common;
+        private readonly ICounterService _counterService;
 
-        public RegistrationPageModel(CampingRohaniContext context)
+        public RegistrationPageModel(CampingRohaniContext context, ClsCommon common, ICounterService counterService)
         {
             _context = context;
+            _common = common;
+            _counterService = counterService;
         }
 
         [BindProperty]
@@ -26,84 +32,212 @@ namespace CampingRohani.Pages
         [BindProperty(SupportsGet = true)]
         public int CampId { get; set; }
         public Camp? SelectedCamp { get; private set; }
+        // List of regions for dropdown
+        public List<Region> AvailableRegions { get; private set; } = new();
+        // List of all camps for dropdown
+        public List<Camp> AvailableCamps { get; private set; } = new();
 
         public async Task OnGetAsync()
         {
-            if (CampId > 0)
+            ViewData["ThinFooter"] = true;
+
+            /*
+                Initial on get method, load the camp details and available regions for the selected camp.
+             */
+            try
             {
-                SelectedCamp = await _context.Camps
+
+                // Load all available camps for dropdown
+                AvailableCamps = await _context.Camps
                     .AsNoTracking()
-                    .FirstOrDefaultAsync(c => c.CampId == CampId);
+                    .OrderBy(c => c.StartDate)
+                    .ToListAsync();
+
+                if (CampId > 0)
+                {
+                    SelectedCamp = await _context.Camps
+                        .AsNoTracking()
+                        .FirstOrDefaultAsync(c => c.CampId == CampId);
+
+                    if (SelectedCamp != null)
+                    {
+                        // Load regions belonging to the selected camp
+                        AvailableRegions = await _context.Regions
+                            .AsNoTracking()
+                            .Where(r => r.CampId == CampId)
+                            .OrderBy(r => r.RegionName)
+                            .ToListAsync();
+
+                        ClsHelper.LogInfo($"Registration page loaded for CampId: {CampId} with {AvailableRegions.Count} regions");
+                    }
+                    else
+                    {
+                        ClsHelper.LogWarning($"Camp with ID {CampId} not found");
+                    }
+                }
+                else
+                {
+                    var firstCamp = AvailableCamps.FirstOrDefault();
+                    if (firstCamp != null)
+                    {
+                        CampId = firstCamp.CampId;
+                        SelectedCamp = firstCamp;
+
+                        AvailableRegions = await _context.Regions
+                            .AsNoTracking()
+                            .Where(r => r.CampId == firstCamp.CampId)
+                            .OrderBy(r => r.RegionName)
+                            .ToListAsync();
+                    }
+                }
+
+                ClsHelper.LogInfo($"Registration page loaded with {AvailableRegions.Count} regions available");
             }
+            catch(Exception ex)
+            {
+                ClsHelper.LogError(ex, "Error loading registration page data");
+                throw;
+            } 
         }
 
 
         public async Task<IActionResult> OnPostAsync()
         {
-            //if (!ModelState.IsValid)
-            //    return Page(); // re-renders Register.cshtml WITH the errors attached
+            ViewData["ThinFooter"] = true;
 
-            var registeredParticipant = new Participant
+            try
             {
-                ParticipantId = Guid.NewGuid().ToString(),
-                RegionId = 0,
-                Name = Participant.Name,
-                Phone = Participant.Phone,
-                Email = Participant.Email,
-                Parish = Participant.Parish,
-                Age = Participant.Age,
-                AdditionalDescription = Participant.AdditionalDescription,
-                CreatedTime = DateTime.Now,
-                UpdatedTime = DateTime.Now
-            };
+                // =============================== Validate Camp ===============================
+                // Validate camp exists
+                var camp = await _context.Camps
+                    .FirstOrDefaultAsync(c => c.CampId == CampId);
 
-            _context.Participants.Add(registeredParticipant);
-            await _context.SaveChangesAsync();
+                if (camp == null)
+                {
+                    ModelState.AddModelError("", "Jenis camping yang dipilih tidak valid.");
 
-            List<RegistrationContactPerson> contactPersonAssignments = new List<RegistrationContactPerson>();
-            
-            RegistrationContactPerson registrationContactPerson = new RegistrationContactPerson
+                    AvailableCamps = await _context.Camps
+                        .AsNoTracking()
+                        .OrderBy(c => c.StartDate)
+                        .ToListAsync();
+                    return Page();
+                }
+
+                SelectedCamp = camp;
+
+                // =============================== Validate Region ===============================
+                // Validate region exists and belongs to the camp
+                var region = await _context.Regions
+                    .FirstOrDefaultAsync(r => r.RegionId == Participant.RegionId && r.CampId == CampId);
+
+                if (region == null)
+                {
+                    ModelState.AddModelError(nameof(Participant.RegionId), "Wilayah yang dipilih tidak valid.");
+                    
+                    AvailableCamps = await _context.Camps
+                       .AsNoTracking()
+                       .OrderBy(c => c.StartDate)
+                       .ToListAsync();
+
+                    AvailableRegions = await _context.Regions
+                        .AsNoTracking()
+                        .Where(r => r.CampId == CampId)
+                        .OrderBy(r => r.RegionName)
+                        .ToListAsync();
+                    return Page();
+                }
+
+                // =============================== Generate IDs + contact person (one atomic transaction) ===============================
+                int contactPersonId = _common.AssignContactPerson(region.RegionId);
+
+                await using var transaction = await _context.Database.BeginTransactionAsync();
+
+                var (registrationId, _) = await _counterService.NextRegistrationAsync(CampId, camp.CampCode);
+                var (participantId, participantRunning) = await _counterService.NextParticipantAsync(DateTime.Now.Year);
+                var (paymentId, paymentRunning) = await _counterService.NextPaymentAsync(CampId);
+
+                // =============================== Participant ===============================
+                var registeredParticipant = new Participant
+                {
+                    ParticipantId = participantId,
+                    IdNum = participantRunning,
+                    RegionId = region.RegionId,
+                    Name = Participant.Name,
+                    Phone = Participant.Phone,
+                    Email = Participant.Email,
+                    Parish = Participant.Parish,
+                    Age = Participant.Age,
+                    AdditionalDescription = Participant.AdditionalDescription,
+                    CreatedTime = DateTime.Now,
+                    UpdatedTime = DateTime.Now
+                };
+
+                _context.Participants.Add(registeredParticipant);
+
+                // =============================== Payment (NotPaid placeholder) ===============================
+                Payment payment = new Payment
+                {
+                    PaymentId = paymentId,
+                    RegistrationId = registrationId,
+                    IdNum = paymentRunning,
+                    Amount = 0,
+                    PaymentTime = DateTime.Now,
+                    PaymentType = PaymentType.NotPaid,
+                    Status = PaymentStatus.Pending,
+                    CreatedTime = DateTime.Now,
+                    UpdatedTime = DateTime.Now
+                };
+
+                // =============================== RegistrationContactPerson ===============================
+                List<RegistrationContactPerson> contactPersonAssignments = new List<RegistrationContactPerson>();
+                RegistrationContactPerson registrationContactPerson = new RegistrationContactPerson
+                {
+                    RegistrationId = registrationId,
+                    ContactPersonId = contactPersonId,
+                    AssignedDate = DateTime.Now,
+                    IsPrimary = true,
+                    Notes = ""
+                };
+                contactPersonAssignments.Add(registrationContactPerson);
+
+                // =============================== Registration ===============================
+                //Masalah ketika CP ada 2, tidak bisa pakai one to one, one registration can have many CP
+                var registration = new Registration
+                {
+                    RegistrationId = registrationId,
+                    ParticipantId = registeredParticipant.ParticipantId,
+                    Participant = registeredParticipant,
+                    Payments = new List<Payment> { payment },
+                    CampId = CampId,
+                    Camp = camp,
+                    ContactPersonAssignments = contactPersonAssignments,
+                    RegistrationTime = DateTime.Now,
+                    CreatedTime = DateTime.Now,
+                    UpdatedTime = DateTime.Now
+                };
+
+                _context.Registrations.Add(registration);
+                await _context.SaveChangesAsync();
+                await transaction.CommitAsync();
+
+                ClsHelper.LogInfo($"Registration successful: {registrationId} for participant: {participantId}");
+
+                return RedirectToPage("PaymentPage", new { registrationId = registrationId });
+            }
+            catch(Exception ex)
             {
-                RegistrationId = Guid.NewGuid().ToString(),
-                ContactPersonId = 2, // Assuming you have a contact person with ID 2
-                AssignedDate = DateTime.Now,
-                IsPrimary = true,
-                Notes = "Primary contact person"
-            };
-
-            contactPersonAssignments.Add(registrationContactPerson);
-
-            Payment payment = new Payment
-            {
-                PaymentId = Guid.NewGuid().ToString(),
-                Amount = 0, // Example amount
-                PaymentTime = DateTime.Now,
-                PaymentType = PaymentType.NotPaid,
-                Status = PaymentStatus.Pending,
-                CreatedTime = DateTime.Now,
-                UpdatedTime = DateTime.Now
-            };
-
-            //Masalah ketika CP ada 2, tidak bisa pakai one to one, one registration can have many CP
-            var registration = new Registration
-            {
-                RegistrationId = Guid.NewGuid().ToString(),
-                ParticipantId = registeredParticipant.ParticipantId,
-                Participant = registeredParticipant,
-                PaymentId = payment.PaymentId,
-                Payment = payment,
-                CampId = CampId,
-                Camp = SelectedCamp,
-                ContactPersonAssignments = contactPersonAssignments,
-                RegistrationTime = DateTime.Now,
-                CreatedTime = DateTime.Now,
-                UpdatedTime = DateTime.Now
-            };
-
-            _context.Registrations.Add(registration);
-            await _context.SaveChangesAsync();
-
-            return RedirectToPage("PaymentPage", new { registrationId = registration.RegistrationId });
+                ClsHelper.LogError(ex, "Error processing registration");
+                AvailableCamps = await _context.Camps
+                    .AsNoTracking()
+                    .OrderBy(c => c.StartDate)
+                    .ToListAsync();
+                AvailableRegions = await _context.Regions
+                    .AsNoTracking()
+                    .Where(r => r.CampId == CampId)
+                    .OrderBy(r => r.RegionName)
+                    .ToListAsync();
+                return Page();
+            }
         }
     }
 }

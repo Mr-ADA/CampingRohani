@@ -50,7 +50,16 @@
                 <div class="pay-summary-col pay-summary-total">
                     <span class="pay-summary-label">Total biaya</span>
                     <strong>Rp@(Model.CampPrice.ToString("N0", new CultureInfo("id-ID")))</strong>
-                    <span class="pay-summary-meta">per peserta</span>
+                    <span class="pay-summary-meta">
+                        @if (Model.PaidAmount > 0)
+                        {
+                            @:Sisa Rp@(Model.RemainingAmount.ToString("N0", new CultureInfo("id-ID")))
+                        }
+                        else
+                        {
+                            @:per peserta
+                        }
+                    </span>
                 </div>
             </div>
 
@@ -62,7 +71,23 @@
             {
                 <div class="pay-alert pay-alert-error">@Model.ErrorMessage</div>
             }
+            @if (Model.CurrentPayment?.Status == CampingRohani.Model.PaymentStatus.Rejected && Model.CanSubmitPayment)
+            {
+                <div class="pay-alert pay-alert-error">
+                    Pembayaran sebelumnya ditolak panitia@(string.IsNullOrWhiteSpace(Model.CurrentPayment.RejectionReason) ? "." : $": {Model.CurrentPayment.RejectionReason}")
+                    Silakan unggah ulang bukti yang benar.
+                </div>
+            }
 
+            @if (!Model.CanSubmitPayment)
+            {
+                <div class="pay-alert @(Model.RemainingAmount <= 0 ? "pay-alert-success" : "pay-alert-info")">@Model.BlockedReason</div>
+                <div class="pay-actions">
+                    <a href="/" class="pay-btn pay-btn-outline"><span aria-hidden="true">←</span> Kembali ke beranda</a>
+                </div>
+            }
+            else
+            {
             <form id="paymentForm" method="post" enctype="multipart/form-data" class="pay-layout">
                 <input type="hidden" name="RegistrationId" value="@Model.RegistrationId" />
                 <div class="form-wrapper d-flex flex-wrap justify-content-around">
@@ -152,7 +177,7 @@
                                         <span class="pay-type-radio"></span>
                                         <span class="pay-type-info">
                                             <strong>Pembayaran penuh</strong>
-                                            <small>Bayar seluruh biaya camping.</small>
+                                            <small>@(Model.PaidAmount > 0 ? "Lunasi sisa biaya camping." : "Bayar seluruh biaya camping.")</small>
                                         </span>
                                     </label>
                                     <label class="pay-type-card">
@@ -160,7 +185,7 @@
                                         <span class="pay-type-radio"></span>
                                         <span class="pay-type-info">
                                             <strong>Cicilan / DP</strong>
-                                            <small>Bayar sebagian sebagai uang muka.</small>
+                                            <small>Bayar sebagian, minimal Rp@(CampingRohani.Pages.PaymentPageModel.MinDpAmount.ToString("N0", new CultureInfo("id-ID"))).</small>
                                         </span>
                                     </label>
                                 </div>
@@ -171,8 +196,8 @@
                                 <div class="pay-amount">
                                     <span class="pay-amount-prefix">Rp</span>
                                     <input type="text" id="amountDisplay" inputmode="numeric"
-                                           value="@Model.CampPrice.ToString("N0", new CultureInfo("id-ID"))" required>
-                                    <input type="hidden" name="Amount" id="amountValue" value="@((long)Model.CampPrice)" />
+                                           value="@Model.RemainingAmount.ToString("N0", new CultureInfo("id-ID"))" required>
+                                    <input type="hidden" name="Amount" id="amountValue" value="@((long)Model.RemainingAmount)" />
                                 </div>
                                 <small class="pay-hint">Isi sesuai nominal yang benar-benar kamu transfer.</small>
                             </div>
@@ -218,6 +243,7 @@
                     </div>
                 </div>
             </form>
+            }
         }
         else
         {
@@ -228,7 +254,8 @@
 
 @section Scripts {
     <script>
-        const CAMP_PRICE = @((long)Model.CampPrice);
+        // Amount still owed; "Pembayaran penuh" pays exactly this.
+        const CAMP_PRICE = @((long)Model.RemainingAmount);
 
         function formatRupiah(value) {
             if (!value) return '';
@@ -297,6 +324,7 @@
             const maxSize = 5 * 1024 * 1024;
             if (file.size > maxSize) {
                 alert('Ukuran file terlalu besar. Maksimal 5MB');
+                document.getElementById('proofImage').value = '';
                 return;
             }
 
@@ -337,6 +365,9 @@
             const uploadArea = document.getElementById('uploadArea');
             const display = document.getElementById('amountDisplay');
             const hidden = document.getElementById('amountValue');
+
+            // The form is not rendered while a payment is pending or the camp is paid off.
+            if (!fileInput) return;
 
             fileInput.addEventListener('change', function () {
                 if (this.files.length > 0) {

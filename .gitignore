@@ -9,5 +9,10 @@ appsettings.*.json
 publish/
 *.log
 node_modules/
-wwwroot/lib/
-App_Data/
+**/wwwroot/lib/
+**/App_Data/
+**/Logs/
+
+# Orphan top-level copies that duplicate the web project's files
+/appsettings.json
+/wwwroot/

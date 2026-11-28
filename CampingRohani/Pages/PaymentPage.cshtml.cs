@@ -9,8 +9,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace CampingRohani.Pages
 {
+    // Allow a little headroom over the 5 MB proof limit for the other form fields.
+    [RequestFormLimits(MultipartBodyLengthLimit = 6 * 1024 * 1024)]
+    [RequestSizeLimit(6 * 1024 * 1024)]
     public class PaymentPageModel : PageModel
     {
+        // TODO(OQ-1): replace with the committee's official DP amount once decided.
+        public const decimal MinDpAmount = 50_000m;
+        public const long MaxProofBytes = 5 * 1024 * 1024;
+        private const string SuccessTempDataKey = "PaymentSuccess";
+        private static readonly CultureInfo IdCulture = new("id-ID");
+
         private readonly ILogger<PaymentPageModel> _logger;
         private readonly CampingRohaniContext _context;
         private readonly ICounterService _counterService;
@@ -64,12 +73,18 @@ namespace CampingRohani.Pages
         public int SelectedContactId { get; private set; }
         public ContactPerson? SelectedContact { get; private set; }
 
+        public decimal PaidAmount { get; private set; }
+        public decimal RemainingAmount { get; private set; }
+        public bool CanSubmitPayment { get; private set; }
+        public string? BlockedReason { get; private set; }
+
         public string? SuccessMessage { get; set; }
         public string? ErrorMessage { get; set; }
 
         public async Task OnGetAsync()
         {
             ViewData["ThinFooter"] = true;
+            SuccessMessage = TempData[SuccessTempDataKey] as string;
 
             try
             {
@@ -84,6 +99,7 @@ namespace CampingRohani.Pages
         public async Task<IActionResult> OnPostAsync()
         {
             ViewData["ThinFooter"] = true;
+            string? savedProofPath = null;
 
             try
             {
@@ -92,6 +108,14 @@ namespace CampingRohani.Pages
                 if (Registration is null || Camp is null)
                 {
                     return NotFound();
+                }
+
+                // Only one payment may wait for verification at a time, and a fully
+                // paid registration accepts no further camp payments.
+                if (!CanSubmitPayment)
+                {
+                    ErrorMessage = BlockedReason;
+                    return Page();
                 }
 
                 var isFull = string.Equals(SelectedPaymentType, nameof(Model.PaymentType.Full), StringComparison.OrdinalIgnoreCase);
@@ -103,8 +127,22 @@ namespace CampingRohani.Pages
                     return Page();
                 }
 
-                // Full payment = fixed camp price; DP = user-entered amount.
-                var finalAmount = isFull ? Camp.Price : Amount;
+                // Full = whatever is still owed (server-side, never trusted from the form).
+                // DP = user-entered amount, bounded so it cannot be trivial or exceed the balance.
+                var finalAmount = isFull ? RemainingAmount : Amount;
+                if (isDp)
+                {
+                    if (Amount < MinDpAmount)
+                    {
+                        ErrorMessage = $"Jumlah DP minimal Rp{MinDpAmount.ToString("N0", IdCulture)}.";
+                        return Page();
+                    }
+                    if (Amount >= RemainingAmount)
+                    {
+                        ErrorMessage = "Jumlah DP harus lebih kecil dari sisa pembayaran. Pilih pembayaran penuh untuk melunasi.";
+                        return Page();
+                    }
+                }
                 if (finalAmount <= 0)
                 {
                     ErrorMessage = "Jumlah transfer tidak valid.";
@@ -120,43 +158,37 @@ namespace CampingRohani.Pages
                     return Page();
                 }
 
-                if (ProofImage is null || ProofImage.Length == 0)
+                var proof = await ValidateProofAsync(ProofImage);
+                if (proof.Error is not null)
                 {
-                    ErrorMessage = "Bukti transfer wajib diunggah.";
-                    return Page();
-                }
-                if (ProofImage.Length > 5 * 1024 * 1024)
-                {
-                    ErrorMessage = "Ukuran file maksimal 5MB.";
+                    ErrorMessage = proof.Error;
                     return Page();
                 }
 
-                var ext = Path.GetExtension(ProofImage.FileName).ToLowerInvariant();
-                if (ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".pdf")
-                {
-                    ErrorMessage = "Format bukti harus JPG, PNG, atau PDF.";
-                    return Page();
-                }
-
-                var proofPath = await SaveProofAsync(ProofImage);
+                savedProofPath = await SaveProofAsync(proof.Content!, proof.Extension!);
                 var paymentType = isFull ? Model.PaymentType.Full : Model.PaymentType.DP;
-                var note = string.IsNullOrWhiteSpace(Notes) ? null : Notes;
+                var note = string.IsNullOrWhiteSpace(Notes) ? null : Notes.Trim();
+                string? replacedProofPath = null;
 
-                // First real submission updates the "NotPaid" placeholder in place;
-                // subsequent payment types add a new record.
-                var placeholder = Registration.Payments
-                    .FirstOrDefault(p => p.PaymentType == Model.PaymentType.NotPaid);
+                // Reuse an existing record when there is one to fill:
+                //  - the "NotPaid" placeholder created at registration, or
+                //  - the latest payment if it was rejected (resubmission replaces it, UC-04).
+                var reusable = Registration.Payments
+                    .FirstOrDefault(p => p.PaymentType == Model.PaymentType.NotPaid)
+                    ?? (CurrentPayment?.Status == PaymentStatus.Rejected ? CurrentPayment : null);
 
-                if (placeholder is not null)
+                if (reusable is not null)
                 {
-                    placeholder.PaymentType = paymentType;
-                    placeholder.Amount = finalAmount;
-                    placeholder.ContactPersonId = contactPerson.ContactPersonId;
-                    placeholder.Notes = note;
-                    placeholder.DirectoryProofImage = proofPath;
-                    placeholder.Status = PaymentStatus.Pending;
-                    placeholder.PaymentTime = DateTime.Now;
-                    placeholder.UpdatedTime = DateTime.Now;
+                    replacedProofPath = reusable.DirectoryProofImage;
+                    reusable.PaymentType = paymentType;
+                    reusable.Amount = finalAmount;
+                    reusable.ContactPersonId = contactPerson.ContactPersonId;
+                    reusable.Notes = note;
+                    reusable.RejectionReason = null;
+                    reusable.DirectoryProofImage = savedProofPath;
+                    reusable.Status = PaymentStatus.Pending;
+                    reusable.PaymentTime = DateTime.Now;
+                    reusable.UpdatedTime = DateTime.Now;
                     await _context.SaveChangesAsync();
                 }
                 else
@@ -174,7 +206,7 @@ namespace CampingRohani.Pages
                         Amount = finalAmount,
                         PaymentType = paymentType,
                         Status = PaymentStatus.Pending,
-                        DirectoryProofImage = proofPath,
+                        DirectoryProofImage = savedProofPath,
                         Notes = note,
                         PaymentTime = DateTime.Now,
                         CreatedTime = DateTime.Now,
@@ -186,12 +218,17 @@ namespace CampingRohani.Pages
                     await tx.CommitAsync();
                 }
 
-                SuccessMessage = "Pembayaran berhasil dikirim. Menunggu verifikasi panitia.";
-                await LoadAsync();
-                return Page();
+                // The rejected proof is no longer referenced by any record.
+                DeleteProofQuietly(replacedProofPath);
+
+                // Post/Redirect/Get: a browser refresh must not resubmit the payment.
+                TempData[SuccessTempDataKey] = "Pembayaran berhasil dikirim. Menunggu verifikasi panitia.";
+                return RedirectToPage(new { RegistrationId });
             }
             catch (Exception ex)
             {
+                // Don't leave an orphan file behind when the database save failed.
+                DeleteProofQuietly(savedProofPath);
                 ClsHelper.LogError(ex, "Error processing payment");
                 ErrorMessage = "Terjadi kesalahan saat memproses pembayaran. Silakan coba lagi.";
                 return Page();
@@ -227,8 +264,8 @@ namespace CampingRohani.Pages
             if (Camp is not null)
             {
                 var sameMonth = Camp.StartDate.Month == Camp.EndDate.Month && Camp.StartDate.Year == Camp.EndDate.Year;
-                var startText = Camp.StartDate.ToString(sameMonth ? "dd" : "dd MMM", new CultureInfo("id-ID"));
-                var endText = Camp.EndDate.ToString("dd MMMM yyyy", new CultureInfo("id-ID"));
+                var startText = Camp.StartDate.ToString(sameMonth ? "dd" : "dd MMM", IdCulture);
+                var endText = Camp.EndDate.ToString("dd MMMM yyyy", IdCulture);
                 CampDatesText = $"{startText}–{endText}";
                 CampCity = Camp.CampLocation
                     .Split(',', StringSplitOptions.RemoveEmptyEntries)
@@ -256,6 +293,28 @@ namespace CampingRohani.Pages
                 };
             }
 
+            // Money counts toward the balance unless it was rejected.
+            PaidAmount = Registration.Payments
+                .Where(p => p.PaymentType is PaymentType.DP or PaymentType.Full
+                    && p.Status != PaymentStatus.Rejected)
+                .Sum(p => p.Amount);
+            RemainingAmount = Math.Max(0, CampPrice - PaidAmount);
+
+            if (CurrentPayment?.Status == PaymentStatus.Pending)
+            {
+                CanSubmitPayment = false;
+                BlockedReason = "Pembayaran sebelumnya masih menunggu verifikasi panitia. Kamu bisa mengirim pembayaran berikutnya setelah diverifikasi.";
+            }
+            else if (RemainingAmount <= 0)
+            {
+                CanSubmitPayment = false;
+                BlockedReason = "Biaya camping sudah lunas. Terima kasih!";
+            }
+            else
+            {
+                CanSubmitPayment = true;
+            }
+
             RegionsWithContacts = await _context.ContactPersons
                 .AsNoTracking()
                 .Include(cp => cp.Region)
@@ -273,19 +332,89 @@ namespace CampingRohani.Pages
             SelectedContact = ContactPersonsInRegion.FirstOrDefault(cp => cp.ContactPersonId == SelectedContactId);
         }
 
-        private async Task<string> SaveProofAsync(IFormFile file)
+        private sealed record ProofCheck(byte[]? Content, string? Extension, string? Error);
+
+        /// <summary>
+        /// Validates the uploaded proof by size and by its actual content (magic bytes),
+        /// not just the file name, so a renamed executable is rejected.
+        /// </summary>
+        private static async Task<ProofCheck> ValidateProofAsync(IFormFile? file)
         {
-            var proofsDir = Path.Combine(_env.ContentRootPath, "App_Data", "Proofs");
-            Directory.CreateDirectory(proofsDir);
+            if (file is null || file.Length == 0)
+            {
+                return new ProofCheck(null, null, "Bukti transfer wajib diunggah.");
+            }
+            if (file.Length > MaxProofBytes)
+            {
+                return new ProofCheck(null, null, "Ukuran file maksimal 5MB.");
+            }
 
-            var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-            var fileName = $"{Guid.NewGuid():N}{ext}";
-            var fullPath = Path.Combine(proofsDir, fileName);
+            var nameExt = Path.GetExtension(file.FileName).ToLowerInvariant();
+            if (nameExt is not (".jpg" or ".jpeg" or ".png" or ".pdf"))
+            {
+                return new ProofCheck(null, null, "Format bukti harus JPG, PNG, atau PDF.");
+            }
 
-            await using var stream = new FileStream(fullPath, FileMode.Create);
-            await file.CopyToAsync(stream);
+            using var buffer = new MemoryStream((int)file.Length);
+            await file.CopyToAsync(buffer);
+            var content = buffer.ToArray();
+
+            var detectedExt = DetectProofExtension(content);
+            if (detectedExt is null)
+            {
+                return new ProofCheck(null, null, "File bukti tidak valid. Unggah foto (JPG/PNG) atau PDF asli.");
+            }
+
+            // Store with the extension of the real content, never the user-supplied one.
+            return new ProofCheck(content, detectedExt, null);
+        }
+
+        internal static string? DetectProofExtension(ReadOnlySpan<byte> content)
+        {
+            ReadOnlySpan<byte> jpeg = [0xFF, 0xD8, 0xFF];
+            ReadOnlySpan<byte> png = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
+            ReadOnlySpan<byte> pdf = "%PDF-"u8;
+
+            if (content.StartsWith(jpeg)) return ".jpg";
+            if (content.StartsWith(png)) return ".png";
+            if (content.StartsWith(pdf)) return ".pdf";
+            return null;
+        }
+
+        private string ProofsDirectory => Path.Combine(_env.ContentRootPath, "App_Data", "Proofs");
+
+        private async Task<string> SaveProofAsync(byte[] content, string extension)
+        {
+            Directory.CreateDirectory(ProofsDirectory);
+
+            var fileName = $"{Guid.NewGuid():N}{extension}";
+            var fullPath = Path.Combine(ProofsDirectory, fileName);
+
+            await System.IO.File.WriteAllBytesAsync(fullPath, content);
 
             return Path.Combine("App_Data", "Proofs", fileName);
+        }
+
+        private void DeleteProofQuietly(string? relativePath)
+        {
+            if (string.IsNullOrWhiteSpace(relativePath))
+            {
+                return;
+            }
+
+            try
+            {
+                // Only ever delete inside App_Data/Proofs, whatever the stored path says.
+                var fullPath = Path.Combine(ProofsDirectory, Path.GetFileName(relativePath));
+                if (System.IO.File.Exists(fullPath))
+                {
+                    System.IO.File.Delete(fullPath);
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not delete proof file {Path}", relativePath);
+            }
         }
     }
 }

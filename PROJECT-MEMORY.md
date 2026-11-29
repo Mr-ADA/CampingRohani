@@ -6,6 +6,8 @@
 > - `Documentations/00-README.md` … `08-Deployment-Guide.md`
 > - `Flowcharts/UC-01` … `UC-12` (Mermaid use-case flows)
 > - `notes-me.md` (earlier codebase analysis)
+>
+> **Prioritized to-do list: [`TODO.md`](TODO.md)** (solution root) — most critical first; update its Status column as work lands.
 
 ---
 
@@ -192,6 +194,29 @@ Rejected payment shows the reason and is **replaced in place** on resubmit (old 
 saved proof deleted if the DB save fails · request size capped at 6 MB. Tested against MariaDB.
 Still open: payment page is reachable by registration code alone (sequential → enumerable);
 should also require phone (Security doc #7).
+
+**2026-11-28 — `TODO.md` added** at the solution root: 27 tasks ranked Critical → Low with blockers (OQs), effort and status. Treat it as the live backlog; the list below is the older summary.
+
+**2026-11-29 — Payment success dialog (BR-13, TODO #21):** after a DP or full payment is submitted
+(PRG redirect), `PaymentPage` shows a modal: "Terima kasih sudah mendaftar" / "Pembayaran anda sedang
+diverifikasi" / "Harap bergabung di group whatsapp di bawah ini", WhatsApp logo (inline SVG), a
+"Gabung grup WhatsApp" button and "Oke, kembali ke beranda" → `/Index`. Link comes from
+`appsettings.json` → `WhatsAppGroupUrl` (only https `chat.whatsapp.com` / `wa.me` accepted; empty =
+"Link grup akan segera dibagikan oleh panitia."). One global link for now; per camp/region = OQ-9.
+The dialog also shows the **ID Pendaftaran** (`RegistrationId`, the code "Cek Pendaftaran" asks for) large, with a
+"Salin ID" copy button and the caption "Harap simpan / screenshot ID ini sebagai referensi".
+
+**2026-11-29 — Admin area at `/admin` (TODO #5, #3, #8, #2):** ASP.NET Core Identity in the same
+`CampingRohaniContext` (now `IdentityDbContext<AppUser>`). One login (`/admin/login`, lockout 5 tries / 15 min,
+30 min idle timeout, min 10-char password with a digit) + role-based dashboard. Roles seeded: SuperAdmin (IT team,
+all venues), Master, Admin, Suster, TransportPIC (Suster/PIC pages later). No public sign-up: accounts come from
+`IdentitySeeder` (first SuperAdmin from config `SeedSuperAdmin:Email/Password`; test Admin in Development only).
+New `Venue` table (`tumpang` default, future subdomains); `Camp.VenueId` and `AppUser.VenueId` (null = all venues)
+scope what an admin sees. Payment verification `/admin/payments` (+ `/admin/payments/{id}`): Pending queue oldest
+first, proof streamed from `App_Data/Proofs` to admins only, Verify (status `Verified`) / Reject (reason shown to
+the participant, who can resubmit). Conditional update so two admins can't both act. `Payment.ReviewedBy*` +
+append-only `AdminAuditLogs` (verify/reject/login). Dashboard counts + CSV export. `/admin/logs` locked to admins,
+`ClsHelper.ReadLogFile` path traversal fixed. Needs migration `AddAdminIdentity` (not yet created/applied).
 
 **Next:**
 1. **Phase 0 security:** Identity + roles (Master/Admin/Suster/TransportPIC), protect `/admin/logs`,

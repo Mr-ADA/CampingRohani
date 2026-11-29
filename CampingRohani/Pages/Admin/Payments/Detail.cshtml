@@ -1,0 +1,227 @@
+@page "/admin/payments/{id}"
+@model CampingRohani.Pages.Admin.Payments.DetailModel
+@using CampingRohani.Helper
+@using CampingRohani.Model
+@using CampingRohani.Services
+@{
+    var p = Model.Payment;
+    var r = Model.Registration;
+    var participant = r.Participant;
+    var cp = p.ContactPerson;
+    var isPending = p.Status == PaymentStatus.Pending;
+    var proofUrl = Url.Page("/Admin/Payments/Detail", "Proof", new { id = p.PaymentId });
+}
+
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+    <a href="/admin/payments" class="text-decoration-none">← Kembali ke antrean</a>
+    @if (Model.NextPendingId is not null)
+    {
+        <a href="/admin/payments/@Model.NextPendingId" class="btn btn-sm btn-adm-outline">Lewati, ke berikutnya →</a>
+    }
+</div>
+
+<div class="d-flex align-items-center gap-2 flex-wrap mb-3">
+    <h1 class="admin-page-title h3 mb-0">Pembayaran @p.PaymentId</h1>
+    <span class="status-pill @AdminFormat.StatusClass(p.Status)">@AdminFormat.StatusText(p.Status)</span>
+</div>
+
+@if (!string.IsNullOrEmpty(Model.FlashMessage))
+{
+    <div class="alert alert-success py-2" role="status">@Model.FlashMessage</div>
+}
+@if (!string.IsNullOrEmpty(Model.ErrorMessage))
+{
+    <div class="alert alert-danger py-2" role="alert">@Model.ErrorMessage</div>
+}
+
+<div class="row g-3">
+    <!-- Proof -->
+    <div class="col-lg-7">
+        <div class="admin-card">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h2 class="mb-0">Bukti transfer</h2>
+                @if (Model.ProofKind is not null)
+                {
+                    <a href="@proofUrl" target="_blank" rel="noopener" class="small">Buka di tab baru ↗</a>
+                }
+            </div>
+            <div class="proof-viewer">
+                @if (Model.ProofKind == "image")
+                {
+                    <img src="@proofUrl" alt="Bukti transfer @p.PaymentId" id="proofImage" title="Klik untuk memperbesar" />
+                }
+                else if (Model.ProofKind == "pdf")
+                {
+                    <iframe src="@proofUrl" title="Bukti transfer PDF"></iframe>
+                }
+                else
+                {
+                    <p class="text-muted m-4">File bukti tidak ditemukan di server.</p>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Details + actions -->
+    <div class="col-lg-5 d-flex flex-column gap-3">
+        <div class="admin-card">
+            <div class="admin-stat-label">Jumlah yang dilaporkan</div>
+            <div class="amount-big">@AdminFormat.Rupiah(p.Amount)</div>
+            <div class="text-muted small mb-3">@AdminFormat.TypeText(p.PaymentType) · dikirim @AdminFormat.When(p.PaymentTime)</div>
+
+            <h3>Transfer ke (contact person)</h3>
+            @if (cp is null)
+            {
+                <p class="text-muted">Tidak ada contact person.</p>
+            }
+            else
+            {
+                <dl class="detail-grid mb-0">
+                    <dt>Nama</dt><dd>@cp.Name</dd>
+                    <dt>Bank</dt><dd>@cp.BankName</dd>
+                    <dt>No. rekening</dt><dd>@cp.AccountNumber</dd>
+                    <dt>Atas nama</dt><dd>@cp.AccountName</dd>
+                </dl>
+            }
+            @if (!string.IsNullOrWhiteSpace(p.Notes))
+            {
+                <h3 class="mt-3">Catatan peserta</h3>
+                <p class="mb-0" style="white-space: pre-line">@p.Notes</p>
+            }
+        </div>
+
+        <div class="admin-card">
+            <h3>Peserta</h3>
+            <dl class="detail-grid mb-0">
+                <dt>Nama</dt><dd>@participant.Name</dd>
+                <dt>ID pendaftaran</dt><dd>@r.RegistrationId</dd>
+                <dt>No. HP</dt><dd>@participant.Phone</dd>
+                <dt>Paroki</dt><dd>@(string.IsNullOrWhiteSpace(participant.Parish) ? "-" : participant.Parish)</dd>
+                <dt>Wilayah</dt><dd>@(participant.Region?.RegionName ?? "-")</dd>
+                <dt>Camping</dt><dd>@(r.Camp?.CampName ?? "-")</dd>
+            </dl>
+        </div>
+
+        <div class="admin-card">
+            <h3>Ringkasan biaya camping</h3>
+            <div class="money-row"><span>Biaya camping</span><span>@AdminFormat.Rupiah(Model.CampPrice)</span></div>
+            <div class="money-row"><span>Sudah terverifikasi</span><span>@AdminFormat.Rupiah(Model.VerifiedPaid)</span></div>
+            <div class="money-row"><span>Menunggu verifikasi</span><span>@AdminFormat.Rupiah(Model.PendingPaid)</span></div>
+            <div class="money-row total">
+                <span>@(isPending ? "Sisa jika ini diverifikasi" : "Sisa (terverifikasi)")</span>
+                <span>@AdminFormat.Rupiah(Model.RemainingAfterThis)</span>
+            </div>
+        </div>
+
+        @if (isPending)
+        {
+            <div class="admin-card">
+                <h3>Keputusan</h3>
+                <p class="small text-muted">Cek: nama pengirim, jumlah, rekening tujuan, dan tanggal di bukti sesuai dengan data di atas.</p>
+
+                <form method="post" asp-page-handler="Verify" asp-route-id="@p.PaymentId" class="mb-3"
+                      data-confirm="Verifikasi pembayaran @AdminFormat.Rupiah(p.Amount) dari @participant.Name?">
+                    <button type="submit" class="btn btn-adm-approve w-100">✓ Verifikasi, dana diterima</button>
+                </form>
+
+                <form method="post" asp-page-handler="Reject" asp-route-id="@p.PaymentId">
+                    <label for="RejectionReasonInput" class="form-label small fw-semibold">Alasan penolakan (dibaca peserta)</label>
+                    <textarea asp-for="RejectionReasonInput" class="form-control mb-2" rows="3" maxlength="@PaymentReviewService.MaxReasonLength"
+                              placeholder="Contoh: Nominal di bukti Rp150.000, tidak sama dengan yang dilaporkan." required></textarea>
+                    <button type="submit" class="btn btn-adm-reject w-100">✕ Tolak pembayaran</button>
+                </form>
+            </div>
+        }
+        else
+        {
+            <div class="admin-card">
+                <h3>Hasil pemeriksaan</h3>
+                <dl class="detail-grid mb-0">
+                    <dt>Status</dt><dd>@AdminFormat.StatusText(p.Status)</dd>
+                    <dt>Oleh</dt><dd>@(p.ReviewedByName ?? "-")</dd>
+                    <dt>Waktu</dt><dd>@AdminFormat.When(p.ReviewedTime)</dd>
+                    @if (p.Status == PaymentStatus.Rejected)
+                    {
+                        <dt>Alasan</dt><dd>@p.RejectionReason</dd>
+                    }
+                </dl>
+            </div>
+        }
+    </div>
+</div>
+
+<div class="row g-3 mt-1">
+    <div class="col-lg-7">
+        <div class="admin-card">
+            <h2>Pembayaran lain untuk pendaftaran ini</h2>
+            @if (Model.OtherPayments.Count == 0)
+            {
+                <p class="text-muted mb-0">Tidak ada.</p>
+            }
+            else
+            {
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead><tr><th>ID</th><th>Waktu</th><th>Jenis</th><th class="num">Jumlah</th><th>Status</th></tr></thead>
+                        <tbody>
+                            @foreach (var o in Model.OtherPayments)
+                            {
+                                <tr>
+                                    <td><a href="/admin/payments/@o.PaymentId">@o.PaymentId</a></td>
+                                    <td>@AdminFormat.When(o.PaymentTime)</td>
+                                    <td>@AdminFormat.TypeText(o.PaymentType)</td>
+                                    <td class="num">@AdminFormat.Rupiah(o.Amount)</td>
+                                    <td><span class="status-pill @AdminFormat.StatusClass(o.Status)">@AdminFormat.StatusText(o.Status)</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="admin-card">
+            <h2>Riwayat (audit)</h2>
+            @if (Model.History.Count == 0)
+            {
+                <p class="text-muted mb-0">Belum ada tindakan.</p>
+            }
+            else
+            {
+                <ul class="timeline">
+                    @foreach (var h in Model.History)
+                    {
+                        <li>
+                            <strong>@h.UserName</strong> @AdminFormat.ActionText(h.Action)
+                            @if (h.Amount is decimal amt) { <span>@AdminFormat.Rupiah(amt)</span> }
+                            @if (h.Action == AuditActions.PaymentRejected && !string.IsNullOrEmpty(h.Details))
+                            {
+                                <div class="small">@h.Details</div>
+                            }
+                            <div class="when">@AdminFormat.When(h.CreatedTime)</div>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // Click the proof image to toggle actual size (zoom), click again to fit.
+        (function () {
+            var img = document.getElementById('proofImage');
+            if (img) img.addEventListener('click', function () { img.classList.toggle('zoomed'); });
+
+            // Ask before verifying. The text comes from a data attribute (never built into JS),
+            // so a participant name can't inject script.
+            document.querySelectorAll('form[data-confirm]').forEach(function (form) {
+                form.addEventListener('submit', function (e) {
+                    if (!window.confirm(form.dataset.confirm)) e.preventDefault();
+                });
+            });
+        })();
+    </script>
+}

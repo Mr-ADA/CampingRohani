@@ -100,12 +100,22 @@ namespace CampingRohani.Pages
                 .OrderByDescending(p => p.PaymentTime)
                 .FirstOrDefault();
 
-            // Only verified/success payments count as paid.
-            var totalPaid = registration.Payments
-                .Where(p => p.Status is PaymentStatus.Success or PaymentStatus.Verified)
+            // Camp-fee payments (DP / Full) count toward "paid" as soon as they are
+            // submitted, unless the committee rejected them. This matches the payment
+            // page's remaining balance; the part still awaiting verification is shown
+            // separately so the participant knows it is not confirmed yet.
+            var campFeePayments = realPayments
+                .Where(p => p.PaymentType is PaymentType.DP or PaymentType.Full
+                    && p.Status != PaymentStatus.Rejected)
+                .ToList();
+
+            var totalPaid = campFeePayments.Sum(p => p.Amount);
+            var pendingAmount = campFeePayments
+                .Where(p => p.Status == PaymentStatus.Pending)
                 .Sum(p => p.Amount);
 
             var campPrice = registration.Camp?.Price ?? 0;
+            var remaining = Math.Max(campPrice - totalPaid, 0);
 
             string statusText;
             string statusClass;
@@ -114,14 +124,26 @@ namespace CampingRohani.Pages
                 statusText = "Belum Dibayar";
                 statusClass = "notpaid";
             }
+            else if (latestPayment.Status == PaymentStatus.Rejected)
+            {
+                statusText = "Ditolak";
+                statusClass = "rejected";
+            }
+            else if (latestPayment.Status == PaymentStatus.Pending)
+            {
+                statusText = "Menunggu Verifikasi";
+                statusClass = "pending";
+            }
+            else if (remaining > 0)
+            {
+                // Verified, but only part of the camp fee has been paid (e.g. a DP).
+                statusText = "DP Diterima, Belum Lunas";
+                statusClass = "pending";
+            }
             else
             {
-                (statusText, statusClass) = latestPayment.Status switch
-                {
-                    PaymentStatus.Success or PaymentStatus.Verified => ("Diterima / Lunas", "success"),
-                    PaymentStatus.Rejected => ("Ditolak", "rejected"),
-                    _ => ("Menunggu Verifikasi", "pending")
-                };
+                statusText = "Diterima / Lunas";
+                statusClass = "success";
             }
 
             var paymentTypeText = latestPayment?.PaymentType switch
@@ -141,8 +163,10 @@ namespace CampingRohani.Pages
                 StatusText = statusText,
                 StatusClass = statusClass,
                 PaymentTypeText = paymentTypeText,
+                CampPrice = campPrice,
                 TotalPaid = totalPaid,
-                Remaining = Math.Max(campPrice - totalPaid, 0)
+                PendingAmount = pendingAmount,
+                Remaining = remaining
             };
         }
 
@@ -179,7 +203,11 @@ namespace CampingRohani.Pages
             public string StatusText { get; set; } = "";
             public string StatusClass { get; set; } = "";
             public string PaymentTypeText { get; set; } = "";
+            public decimal CampPrice { get; set; }
+            // DP + Full payments submitted and not rejected (includes PendingAmount).
             public decimal TotalPaid { get; set; }
+            // Part of TotalPaid still waiting for committee verification.
+            public decimal PendingAmount { get; set; }
             public decimal Remaining { get; set; }
         }
     }

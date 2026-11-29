@@ -751,6 +751,193 @@
     color: var(--brown-soft);
 }
 
+/* ---- Success dialog ---- */
+.pay-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 1050;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background-color: rgba(30, 20, 10, 0.55);
+    overflow-y: auto;
+    animation: pay-modal-fade 0.2s ease-out;
+}
+
+.pay-modal {
+    width: 100%;
+    max-width: 440px;
+    padding: 2.25rem 2rem 2rem;
+    background-color: #fff;
+    border: 1px solid var(--line);
+    border-radius: 1.25rem;
+    box-shadow: 0 24px 60px rgba(30, 20, 10, 0.25);
+    text-align: center;
+    animation: pay-modal-pop 0.25s ease-out;
+}
+
+.pay-modal-check {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 4rem;
+    height: 4rem;
+    margin-bottom: 1.25rem;
+    border-radius: 50%;
+    background-color: var(--primary);
+    color: var(--secondary);
+}
+
+.pay-modal-check svg {
+    width: 30px;
+    height: 30px;
+}
+
+.pay-modal-title {
+    margin: 0 0 0.4rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--secondary);
+}
+
+.pay-modal-sub {
+    margin: 0 0 1.5rem;
+    font-size: 0.95rem;
+    color: var(--brown-soft);
+}
+
+.pay-modal-id {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.5rem;
+    margin-bottom: 1.25rem;
+    padding: 1.25rem 1rem;
+    background-color: var(--cream);
+    border: 2px dashed var(--primary);
+    border-radius: 0.9rem;
+}
+
+.pay-modal-id-label {
+    font-size: 0.7rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--brown-soft);
+}
+
+.pay-modal-id-value {
+    font-size: 2rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    line-height: 1.15;
+    color: var(--secondary);
+    word-break: break-all;
+    user-select: all;
+}
+
+.pay-modal-id-copy {
+    padding: 0.35rem 0.9rem;
+    background-color: #fff;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    color: var(--secondary);
+    font-family: inherit;
+    font-size: 0.8rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.pay-modal-id-copy:hover {
+    border-color: var(--secondary);
+}
+
+.pay-modal-id-caption {
+    margin: 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: #7a4b00;
+}
+
+@media (max-width: 420px) {
+    .pay-modal-id-value {
+        font-size: 1.6rem;
+    }
+}
+
+.pay-modal-wa {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.75rem;
+    margin-bottom: 1.5rem;
+    padding: 1.25rem;
+    background-color: #f1faf3;
+    border: 1px solid #c6ebd1;
+    border-radius: 0.9rem;
+}
+
+.pay-modal-wa-logo {
+    width: 44px;
+    height: 44px;
+    color: #25d366;
+}
+
+.pay-modal-wa-text {
+    margin: 0;
+    font-size: 0.95rem;
+    font-weight: 600;
+    color: var(--secondary);
+}
+
+.pay-modal-wa-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.7rem 1.2rem;
+    border-radius: 0.6rem;
+    background-color: #25d366;
+    color: #fff;
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-decoration: none;
+    transition: filter 0.2s ease;
+}
+
+.pay-modal-wa-link:hover {
+    color: #fff;
+    filter: brightness(0.93);
+}
+
+.pay-modal-wa-pending {
+    margin: 0;
+    font-size: 0.85rem;
+    color: var(--brown-soft);
+}
+
+.pay-modal-confirm {
+    width: 100%;
+    text-decoration: none;
+}
+
+@keyframes pay-modal-fade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes pay-modal-pop {
+    from { opacity: 0; transform: translateY(12px) scale(0.97); }
+    to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .pay-modal-backdrop,
+    .pay-modal {
+        animation: none;
+    }
+}
+
 /* ---- Responsive ---- */
 @media (max-width: 980px) {
     .pay-layout {

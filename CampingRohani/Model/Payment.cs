@@ -24,6 +24,14 @@ namespace CampingRohani.Model
         public string? DirectoryProofImage { get; set; }
         public string? Notes { get; set; }
         public string? RejectionReason { get; set; }
+
+        // Last committee review (UC-05). Only meaningful while Status is Verified/Success/Rejected:
+        // a resubmission after rejection sets the payment back to Pending. Full history is in AdminAuditLogs.
+        [MaxLength(450)]
+        public string? ReviewedByUserId { get; set; }
+        [MaxLength(200)]
+        public string? ReviewedByName { get; set; }
+        public DateTime? ReviewedTime { get; set; }
         public DateTime PaymentTime { get; set; } = DateTime.UtcNow;
         public DateTime CreatedTime { get; set; } = DateTime.UtcNow;
         public DateTime UpdatedTime { get; set; } = DateTime.UtcNow;

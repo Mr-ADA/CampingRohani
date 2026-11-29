@@ -6,6 +6,8 @@
 > - `Documentations/00-README.md` … `08-Deployment-Guide.md`
 > - `Flowcharts/UC-01` … `UC-12` (Mermaid use-case flows)
 > - `notes-me.md` (earlier codebase analysis)
+>
+> **Prioritized to-do list: [`TODO.md`](TODO.md)** (solution root) — most critical first; update its Status column as work lands.
 
 ---
 
@@ -192,6 +194,8 @@ Rejected payment shows the reason and is **replaced in place** on resubmit (old 
 saved proof deleted if the DB save fails · request size capped at 6 MB. Tested against MariaDB.
 Still open: payment page is reachable by registration code alone (sequential → enumerable);
 should also require phone (Security doc #7).
+
+**2026-11-28 — `TODO.md` added** at the solution root: 27 tasks ranked Critical → Low with blockers (OQs), effort and status. Treat it as the live backlog; the list below is the older summary.
 
 **Next:**
 1. **Phase 0 security:** Identity + roles (Master/Admin/Suster/TransportPIC), protect `/admin/logs`,

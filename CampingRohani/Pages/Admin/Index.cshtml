@@ -1,0 +1,116 @@
+@page "/admin"
+@model CampingRohani.Pages.Admin.IndexModel
+@using CampingRohani.Helper
+@using CampingRohani.Services
+
+<h1 class="admin-page-title h3">Halo, @User.GetFullName()</h1>
+<p class="admin-page-sub">
+    @(Model.VenueName is null ? "Semua venue" : $"Venue: {Model.VenueName}")
+</p>
+
+@if (!Model.IsAdmin)
+{
+    <div class="admin-card">
+        <h2>Fitur untuk peranmu sedang disiapkan</h2>
+        <p class="mb-0 text-muted">Halaman untuk Suster dan PIC Transportasi akan muncul di sini. Untuk sementara, hubungi admin panitia.</p>
+    </div>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <a href="/admin/payments" class="admin-card admin-stat highlight">
+                <span class="admin-stat-label">Menunggu verifikasi</span>
+                <span class="admin-stat-value">@Model.PendingCount</span>
+                <span class="admin-stat-note">@AdminFormat.Rupiah(Model.PendingAmount) · Buka antrean →</span>
+            </a>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="admin-card admin-stat">
+                <span class="admin-stat-label">Dana terverifikasi</span>
+                <span class="admin-stat-value">@AdminFormat.Rupiah(Model.VerifiedAmount)</span>
+                <span class="admin-stat-note">@Model.VerifiedCount pembayaran</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="admin-card admin-stat">
+                <span class="admin-stat-label">Pendaftar</span>
+                <span class="admin-stat-value">@Model.RegistrationCount</span>
+                <span class="admin-stat-note">@Model.FullyPaidCount sudah lunas</span>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <a href="/admin/payments?status=Rejected" class="admin-card admin-stat">
+                <span class="admin-stat-label">Ditolak</span>
+                <span class="admin-stat-value">@Model.RejectedCount</span>
+                <span class="admin-stat-note">menunggu unggah ulang</span>
+            </a>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-8">
+            <div class="admin-card">
+                <h2>Per camping</h2>
+                <div class="admin-table-wrap">
+                    <table class="admin-table">
+                        <thead>
+                            <tr>
+                                <th>Camping</th>
+                                <th class="num">Pendaftar</th>
+                                <th class="num">Lunas</th>
+                                <th class="num">Sebagian</th>
+                                <th class="num">Menunggu</th>
+                                <th class="num">Dana terverifikasi</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @if (Model.Camps.Count == 0)
+                            {
+                                <tr><td colspan="6" class="text-muted">Belum ada camping.</td></tr>
+                            }
+                            @foreach (var c in Model.Camps)
+                            {
+                                <tr>
+                                    <td>
+                                        @c.CampName
+                                        <div class="small text-muted">@AdminFormat.Rupiah(c.Price) · @(c.IsOpen ? "Pendaftaran dibuka" : "Pendaftaran ditutup")</div>
+                                    </td>
+                                    <td class="num">@c.Registrations</td>
+                                    <td class="num">@c.FullyPaid</td>
+                                    <td class="num">@c.PartlyPaid</td>
+                                    <td class="num">@c.WaitingVerification</td>
+                                    <td class="num">@AdminFormat.Rupiah(c.VerifiedAmount)</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <p class="small text-muted mt-2 mb-0">Lunas = pembayaran DP + pelunasan yang sudah diverifikasi mencapai biaya camping.</p>
+            </div>
+        </div>
+        <div class="col-lg-4">
+            <div class="admin-card">
+                <h2>Aktivitas terakhir</h2>
+                @if (Model.RecentActions.Count == 0)
+                {
+                    <p class="text-muted mb-0">Belum ada verifikasi.</p>
+                }
+                else
+                {
+                    <ul class="timeline">
+                        @foreach (var a in Model.RecentActions)
+                        {
+                            <li>
+                                <strong>@a.UserName</strong> @AdminFormat.ActionText(a.Action)
+                                <a href="/admin/payments/@a.EntityId">@a.EntityId</a>
+                                @if (a.Amount is decimal amt) { <span>(@AdminFormat.Rupiah(amt))</span> }
+                                <div class="when">@AdminFormat.When(a.CreatedTime)</div>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+        </div>
+    </div>
+}

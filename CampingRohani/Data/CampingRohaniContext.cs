@@ -1,9 +1,12 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
 using CampingRohani.Model;
 
 namespace CampingRohani.Data
 {
-    public class CampingRohaniContext : DbContext
+    // IdentityDbContext adds the ASP.NET Core Identity tables (AspNetUsers, AspNetRoles, ...)
+    // for staff accounts to the same database.
+    public class CampingRohaniContext : IdentityDbContext<AppUser>
     {
         public DbSet<Camp> Camps { get; set; }
         public DbSet<ContactPerson> ContactPersons { get; set; }
@@ -16,6 +19,8 @@ namespace CampingRohani.Data
         public DbSet<PaymentCounter> PaymentCounters { get; set; }
         public DbSet<ParticipantCounter> ParticipantCounters { get; set; }
         public DbSet<TransportSection> TransportSections { get; set; }
+        public DbSet<Venue> Venues { get; set; }
+        public DbSet<AdminAuditLog> AdminAuditLogs { get; set; }
 
         public CampingRohaniContext(DbContextOptions<CampingRohaniContext> options)
             : base(options)
@@ -35,6 +40,39 @@ namespace CampingRohani.Data
             modelBuilder.Entity<PaymentCounter>().ToTable("PaymentCounters");
             modelBuilder.Entity<ParticipantCounter>().ToTable("ParticipantCounters");
             modelBuilder.Entity<TransportSection>().ToTable("TransportSections");
+            modelBuilder.Entity<Venue>().ToTable("Venues");
+            modelBuilder.Entity<AdminAuditLog>().ToTable("AdminAuditLogs");
+
+            // ===== VENUE =====
+            modelBuilder.Entity<Venue>()
+                .HasIndex(v => v.Code)
+                .IsUnique();
+
+            modelBuilder.Entity<Venue>()
+                .HasMany(v => v.Camps)
+                .WithOne(c => c.Venue)
+                .HasForeignKey(c => c.VenueId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // ===== STAFF ACCOUNTS =====
+            modelBuilder.Entity<AppUser>()
+                .HasOne(u => u.Venue)
+                .WithMany()
+                .HasForeignKey(u => u.VenueId)
+                .OnDelete(DeleteBehavior.NoAction);
+
+            // ===== AUDIT LOG =====
+            modelBuilder.Entity<AdminAuditLog>()
+                .Property(a => a.Amount)
+                .HasPrecision(18, 2);
+            modelBuilder.Entity<AdminAuditLog>()
+                .HasIndex(a => new { a.EntityType, a.EntityId });
+            modelBuilder.Entity<AdminAuditLog>()
+                .HasIndex(a => a.CreatedTime);
+
+            // Verification queue filters by status
+            modelBuilder.Entity<Payment>()
+                .HasIndex(p => p.Status);
 
             // Composite key: one payment sequence per camp per day
             modelBuilder.Entity<PaymentCounter>()

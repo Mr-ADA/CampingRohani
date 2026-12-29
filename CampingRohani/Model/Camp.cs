@@ -15,6 +15,11 @@ namespace CampingRohani.Model
         public string CampTheme { get; set; } = "";
         public string ParticipantCategory { get; set; } = "";
         public bool IsRegistrationOpen { get; set; } = true;
+        // Venue (Tumpang, Cikanyere, Bandol, ...). Nullable so existing rows stay valid;
+        // the startup seeder assigns camps without a venue to the default venue.
+        public int? VenueId { get; set; }
+        [ForeignKey(nameof(VenueId))]
+        public Venue? Venue { get; set; }
         public ICollection<Registration> Registrations { get; set; } = new List<Registration>();
         public ICollection<Region> Regions { get; set; } = new List<Region>();
         public ICollection<TransportSection> TransportSections { get; set; } = new List<TransportSection>();

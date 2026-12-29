@@ -252,6 +252,15 @@ namespace CampingRohani.Helper
         {
             try
             {
+                // Only plain log file names ("Log_2026-11-29.txt") are allowed, so a value like
+                // "..\\..\\appsettings.Development.json" can never read a file outside the log folder.
+                if (string.IsNullOrWhiteSpace(fileName)
+                    || fileName != Path.GetFileName(fileName)
+                    || !System.Text.RegularExpressions.Regex.IsMatch(fileName, @"^Log_\d{4}-\d{2}-\d{2}\.txt$"))
+                {
+                    return null;
+                }
+
                 string filePath = Path.Combine(LogDirectory, fileName);
 
                 if (!File.Exists(filePath))

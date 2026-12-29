@@ -24,17 +24,20 @@ namespace CampingRohani.Pages
         private readonly CampingRohaniContext _context;
         private readonly ICounterService _counterService;
         private readonly IWebHostEnvironment _env;
+        private readonly IConfiguration _configuration;
 
         public PaymentPageModel(
             ILogger<PaymentPageModel> logger,
             CampingRohaniContext context,
             ICounterService counterService,
-            IWebHostEnvironment env)
+            IWebHostEnvironment env,
+            IConfiguration configuration)
         {
             _logger = logger;
             _context = context;
             _counterService = counterService;
             _env = env;
+            _configuration = configuration;
         }
 
         [BindProperty(SupportsGet = true)]
@@ -81,10 +84,19 @@ namespace CampingRohani.Pages
         public string? SuccessMessage { get; set; }
         public string? ErrorMessage { get; set; }
 
+        // Success dialog shown once, right after a DP / full payment is submitted.
+        public bool ShowSuccessDialog { get; private set; }
+        public string? WhatsAppGroupUrl { get; private set; }
+
         public async Task OnGetAsync()
         {
             ViewData["ThinFooter"] = true;
             SuccessMessage = TempData[SuccessTempDataKey] as string;
+            ShowSuccessDialog = SuccessMessage is not null;
+            if (ShowSuccessDialog)
+            {
+                WhatsAppGroupUrl = GetWhatsAppGroupUrl();
+            }
 
             try
             {
@@ -330,6 +342,27 @@ namespace CampingRohani.Pages
                 ? ContactPersonId
                 : ContactPersonsInRegion.FirstOrDefault()?.ContactPersonId ?? 0;
             SelectedContact = ContactPersonsInRegion.FirstOrDefault(cp => cp.ContactPersonId == SelectedContactId);
+        }
+
+        /// <summary>
+        /// Reads the WhatsApp group invite link from configuration ("WhatsAppGroupUrl").
+        /// Only https links to chat.whatsapp.com or wa.me are used, so a typo or a
+        /// tampered value can never turn the button into a link to another site.
+        /// TODO(OQ-9): switch to one link per camp or region once the committee decides.
+        /// </summary>
+        private string? GetWhatsAppGroupUrl()
+        {
+            var raw = _configuration["WhatsAppGroupUrl"]?.Trim();
+            if (string.IsNullOrEmpty(raw)
+                || !Uri.TryCreate(raw, UriKind.Absolute, out var uri)
+                || uri.Scheme != Uri.UriSchemeHttps
+                || !(uri.Host.Equals("chat.whatsapp.com", StringComparison.OrdinalIgnoreCase)
+                     || uri.Host.Equals("wa.me", StringComparison.OrdinalIgnoreCase)))
+            {
+                return null;
+            }
+
+            return uri.AbsoluteUri;
         }
 
         private sealed record ProofCheck(byte[]? Content, string? Extension, string? Error);

@@ -29,7 +29,7 @@
                     <p>"For I have overcome the world." – Yohanes 16:33</p>
                 </div>
             </div>
-            <span class="home-poster-location">Pertapan Karmel - Malang</span>
+            <span class="home-poster-location">Pertapaan Karmel - Malang</span>
         </div>
     </div>
 </section>
@@ -193,7 +193,12 @@
                             <div class="home-lookup-row"><span>Jenis Camping</span><strong>@Model.Lookup.CampName</strong></div>
                             <div class="home-lookup-row"><span>Status Pembayaran</span><strong class="status-@Model.Lookup.StatusClass">@Model.Lookup.StatusText</strong></div>
                             <div class="home-lookup-row"><span>Tipe Pembayaran</span><strong>@Model.Lookup.PaymentTypeText</strong></div>
+                            <div class="home-lookup-row"><span>Biaya Camping</span><strong>Rp @Model.Lookup.CampPrice.ToString("N0", new CultureInfo("id-ID"))</strong></div>
                             <div class="home-lookup-row"><span>Total Dibayar</span><strong>Rp @Model.Lookup.TotalPaid.ToString("N0", new CultureInfo("id-ID"))</strong></div>
+                            @if (Model.Lookup.PendingAmount > 0)
+                            {
+                                <div class="home-lookup-row"><span>Menunggu Verifikasi</span><strong class="status-pending">Rp @Model.Lookup.PendingAmount.ToString("N0", new CultureInfo("id-ID"))</strong></div>
+                            }
                             <div class="home-lookup-row"><span>Sisa Pembayaran</span><strong>Rp @Model.Lookup.Remaining.ToString("N0", new CultureInfo("id-ID"))</strong></div>
                             <a asp-page="/PaymentPage" asp-route-registrationId="@Model.Lookup.RegistrationId" class="home-btn home-btn-dark">
                                 Lanjutkan Pembayaran

@@ -1,0 +1,32 @@
+@page "/admin/login"
+@model CampingRohani.Pages.Admin.LoginModel
+@{
+    ViewData["Title"] = "Masuk";
+}
+
+<div class="login-wrap">
+    <div class="admin-card login-card">
+        <h1 class="admin-page-title h4">Masuk panel panitia</h1>
+        <p class="admin-page-sub">Khusus panitia Camping Rohani. Peserta tidak perlu login: cek pendaftaran ada di halaman utama.</p>
+
+        @if (!string.IsNullOrEmpty(Model.ErrorMessage))
+        {
+            <div class="alert alert-danger py-2" role="alert">@Model.ErrorMessage</div>
+        }
+
+        <form method="post" novalidate>
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label">Email</label>
+                <input asp-for="Email" class="form-control" type="email" autocomplete="username" autofocus required />
+            </div>
+            <div class="mb-3">
+                <label asp-for="Password" class="form-label">Kata sandi</label>
+                <input asp-for="Password" class="form-control" type="password" autocomplete="current-password" required />
+            </div>
+            <button type="submit" class="btn btn-adm-primary">Masuk</button>
+        </form>
+
+        <p class="text-muted small mt-3 mb-0">Lupa kata sandi atau belum punya akun? Hubungi tim IT panitia.</p>
+    </div>
+</div>

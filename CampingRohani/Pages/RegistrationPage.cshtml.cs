@@ -167,7 +167,8 @@ namespace CampingRohani.Pages
                     Email = Participant.Email,
                     Parish = Participant.Parish,
                     Age = Participant.Age,
-                    AdditionalDescription = Participant.AdditionalDescription,
+                    // The note is optional: an empty field binds as null, but the column is NOT NULL.
+                    AdditionalDescription = Participant.AdditionalDescription?.Trim() ?? "",
                     CreatedTime = DateTime.Now,
                     UpdatedTime = DateTime.Now
                 };

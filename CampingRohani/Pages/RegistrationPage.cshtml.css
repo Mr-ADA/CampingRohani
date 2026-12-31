@@ -1,113 +1,21 @@
-﻿/* ============================================
-   REGISTRATION PAGE (cream theme)
+/* ============================================
+   REGISTRATION PAGE (2027 poster theme)
+   Buttons, stepper and headings are shared: see site.css.
    ============================================ */
 .registration-form-section {
-    padding: 2.5rem 5% 4rem;
-    min-height: 100vh;
-    background-color: transparent;
+    padding: 2.25rem 0 2rem;
 }
 
 .reg-shell {
-    max-width: 1240px;
+    width: min(1200px, 90%);
     margin: 0 auto;
 }
 
-/* ---- Stepper ---- */
-.reg-stepper {
-    display: flex;
-    align-items: center;
-    gap: 1rem;
-    list-style: none;
-    background-color: #fff;
-    border: 1px solid var(--line);
-    border-radius: 0.9rem;
-    padding: 0.9rem 1.5rem;
-    margin-bottom: 2.5rem;
-}
-
-.reg-step {
-    display: flex;
-    align-items: center;
-    gap: 0.6rem;
-    flex-shrink: 0;
-}
-
-.reg-step-line {
-    flex: 1;
-    height: 1px;
-    min-width: 2rem;
-    background-color: var(--line);
-}
-
-.reg-step-circle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 1.9rem;
-    height: 1.9rem;
-    border-radius: 50%;
-    background-color: var(--cream-deep);
-    color: var(--brown-soft);
-    font-size: 0.8rem;
-    font-weight: 700;
-    flex-shrink: 0;
-}
-
-.reg-step-circle svg {
-    width: 15px;
-    height: 15px;
-    stroke-width: 3;
-}
-
-.reg-step.is-done .reg-step-circle,
-.reg-step.is-active .reg-step-circle {
-    background-color: var(--primary);
-    color: var(--secondary);
-}
-
-.reg-step-label {
-    font-size: 0.9rem;
-    font-weight: 600;
-    color: var(--brown-soft);
-}
-
-.reg-step.is-done .reg-step-label,
-.reg-step.is-active .reg-step-label {
-    color: var(--secondary);
-}
-
-/* ---- Heading ---- */
-.reg-kicker {
-    margin-bottom: 0.6rem;
-    font-size: 0.78rem;
-    font-weight: 600;
-    letter-spacing: 0.14em;
-    text-transform: uppercase;
-    color: var(--brown-soft);
-}
-
-.reg-heading {
-    margin-bottom: 0.6rem;
-    font-size: clamp(1.8rem, 3vw, 2.6rem);
-    font-weight: 700;
-    line-height: 1.15;
-    letter-spacing: -0.01em;
-    color: var(--secondary);
-}
-
-.reg-sub {
-    max-width: 640px;
-    margin-bottom: 2.5rem;
-    font-size: 1rem;
-    line-height: 1.6;
-    color: var(--brown-soft);
-}
-
 /* ---- Layout ---- */
-.reg-layout {
+.reg-wrapper {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 360px;
-    gap: 2rem;
+    grid-template-columns: minmax(0, 1fr) 384px;
+    gap: 2.25rem;
     align-items: start;
 }
 
@@ -116,111 +24,136 @@
 }
 
 .reg-card {
-    background-color: #fff;
-    border: 1px solid var(--line);
-    border-radius: 1rem;
-    padding: 2rem;
+    padding: 1.4rem 1.9rem 2.5rem;
+    background-color: var(--paper);
+    border: var(--outline);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
 }
 
 .reg-section-head {
     display: flex;
-    align-items: flex-start;
-    gap: 1rem;
-    margin-bottom: 1.5rem;
+    align-items: center;
+    gap: 1.1rem;
+    margin: 0 0 0.6rem -4px;
 }
 
 .reg-section-num {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    border-radius: 50%;
-    background-color: var(--cream-deep);
-    color: var(--secondary);
-    font-size: 0.75rem;
-    font-weight: 700;
     flex-shrink: 0;
+    width: 36px;
+    height: 32px;
+    border: 1.35px solid var(--field-line);
+    border-radius: 18px;
+    background-color: var(--lavender);
+    font-size: 0.875rem;
+    font-weight: 600;
+}
+
+.reg-section-num-pink {
+    background-color: var(--pink);
 }
 
 .reg-section-head h2 {
-    margin-bottom: 0.15rem;
-    font-size: 1.35rem;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.5rem;
     font-weight: 700;
-    color: var(--secondary);
+    font-variation-settings: "SOFT" 0, "WONK" 1;
 }
 
-.reg-section-head p {
-    font-size: 0.85rem;
+.reg-required-note {
+    margin: 0 0 1.25rem;
+    padding-bottom: 1.4rem;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.75rem;
     color: var(--brown-soft);
 }
 
 .reg-grid {
     display: grid;
     grid-template-columns: 1fr 1fr;
-    gap: 1.25rem 1.5rem;
+    gap: 1.25rem;
 }
 
+/* ---- Fields ---- */
 .reg-field {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    gap: 0.5rem;
+}
+
+.reg-field + .reg-field {
+    margin-top: 1.25rem;
+}
+
+.reg-grid .reg-field {
+    margin-top: 0;
 }
 
 .reg-field label {
-    font-size: 0.85rem;
-    font-weight: 600;
-    color: var(--secondary);
+    font-size: 0.8125rem;
+    font-weight: 500;
 }
 
-.reg-field label span {
-    color: #c0392b;
+.reg-field label span,
+.reg-terms label span {
+    color: var(--danger);
 }
 
 .reg-field input,
 .reg-field select,
 .reg-field textarea {
     width: 100%;
-    padding: 0.8rem 1rem;
-    border: 1px solid var(--line);
-    border-radius: 0.5rem;
-    background-color: #fff;
+    min-height: 54px;
+    padding: 0.75rem 0.9rem;
+    border: 1.15px solid var(--field-line);
+    border-radius: 8px;
+    background-color: var(--paper);
     color: var(--secondary);
     font-family: inherit;
-    font-size: 0.95rem;
+    font-size: 1rem;
 }
 
-.reg-field input::placeholder,
-.reg-field textarea::placeholder {
-    color: #9c8a7c;
-}
-
-.reg-field textarea {
-    resize: vertical;
-}
-
-.reg-field input:focus,
-.reg-field select:focus,
-.reg-field textarea:focus {
-    border-color: var(--primary);
-    outline: none;
+.reg-field select {
+    appearance: none;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%23422810' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+    background-position: right 1rem center;
+    background-repeat: no-repeat;
+    background-size: 12px;
 }
 
 .reg-field select:disabled {
-    background-color: #f8f5ef;
+    opacity: 1;
     color: var(--brown-soft);
     cursor: not-allowed;
 }
 
+.reg-field input::placeholder,
+.reg-field textarea::placeholder {
+    color: var(--brown-soft);
+    font-size: 0.8125rem;
+    opacity: 0.85;
+}
+
+.reg-field textarea {
+    min-height: 95px;
+    resize: vertical;
+}
+
 .reg-field small {
-    font-size: 0.78rem;
+    font-size: 0.6875rem;
     color: var(--brown-soft);
 }
 
 .reg-divider {
+    margin: 1.4rem 0;
     border: none;
     border-top: 1px solid var(--line);
-    margin: 2rem 0;
+    opacity: 1;
 }
 
 .reg-terms {
@@ -230,356 +163,351 @@
 }
 
 .reg-terms input {
-    margin-top: 0.2rem;
-    accent-color: var(--primary);
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    accent-color: var(--secondary);
 }
 
 .reg-terms label {
-    font-size: 0.9rem;
-    line-height: 1.5;
-    color: var(--secondary);
+    max-width: 420px;
+    font-size: 0.8125rem;
+    line-height: 1.65;
 }
 
 .reg-terms label a {
-    color: var(--primary);
+    color: var(--secondary);
     font-weight: 600;
     text-decoration: underline;
-}
-
-.reg-terms label span {
-    color: #c0392b;
+    text-underline-offset: 3px;
 }
 
 /* ---- Actions ---- */
 .reg-actions {
     display: flex;
+    justify-content: space-between;
     gap: 1rem;
     margin-top: 1.5rem;
 }
 
-.reg-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 0.5rem;
-    padding: 0.9rem 1.6rem;
-    border-radius: 0.6rem;
-    font-size: 0.95rem;
-    font-weight: 600;
-    cursor: pointer;
-    transition: filter 0.2s ease, border-color 0.2s ease;
+.reg-actions .reg-btn-gold {
+    flex: 0 1 376px;
 }
 
-.reg-btn-outline {
-    background-color: #fff;
-    border: 1px solid var(--line);
-    color: var(--secondary);
-}
-
-.reg-btn-outline:hover {
-    border-color: var(--secondary);
-}
-
-.reg-btn-gold {
-    flex: 1;
-    background-color: var(--primary);
-    color: var(--secondary);
-}
-
-.reg-btn-gold:hover {
-    filter: brightness(0.95);
+.reg-actions .reg-btn-outline {
+    min-width: 142px;
 }
 
 /* ---- Side ---- */
 .reg-side {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    gap: 1.5rem;
+}
+
+.reg-summary,
+.reg-steps-card {
+    border: var(--outline);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
 }
 
 .reg-summary {
-    background-color: var(--secondary);
-    color: var(--cream);
-    border-radius: 1rem;
-    padding: 1.75rem;
+    padding: 1.65rem;
+    background-color: var(--lavender);
 }
 
 .reg-summary-pill {
     display: inline-block;
-    margin-bottom: 1rem;
-    padding: 0.3rem 0.85rem;
+    margin-bottom: 1.25rem;
+    padding: 0.3rem 0.8rem;
+    border: var(--outline);
     border-radius: 999px;
-    background-color: var(--primary);
-    color: var(--secondary);
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.06em;
+    background-color: var(--pink);
+    font-size: 0.6875rem;
+    font-weight: 600;
     text-transform: uppercase;
 }
 
 .reg-summary h2 {
-    margin-bottom: 0.5rem;
-    font-size: 1.6rem;
+    margin-bottom: 0.9rem;
+    font-family: var(--font-display);
+    font-size: 1.6875rem;
     font-weight: 700;
-    line-height: 1.2;
+    font-variation-settings: "SOFT" 0, "WONK" 1;
+    line-height: 1.45;
 }
 
 .reg-summary-meta {
-    padding-bottom: 1.25rem;
-    border-bottom: 1px solid rgba(251, 245, 233, 0.15);
-    font-size: 0.88rem;
+    margin: 0;
+    font-size: 0.8125rem;
     line-height: 1.5;
-    color: rgba(251, 245, 233, 0.75);
+    color: var(--brown-soft);
 }
 
 .reg-summary-block {
-    padding: 1rem 0;
-    border-bottom: 1px solid rgba(251, 245, 233, 0.15);
+    margin-top: 1.25rem;
+}
+
+.reg-summary-meta + .reg-summary-block,
+.reg-summary-price {
+    margin-top: 1.4rem;
+    padding-top: 1.25rem;
+    border-top: 1px solid var(--line);
 }
 
 .reg-summary-label {
     display: block;
-    margin-bottom: 0.35rem;
-    font-size: 0.7rem;
-    font-weight: 600;
-    letter-spacing: 0.1em;
+    margin-bottom: 0.4rem;
+    font-size: 0.6875rem;
+    font-weight: 500;
     text-transform: uppercase;
-    color: rgba(251, 245, 233, 0.65);
+    color: var(--brown-soft);
 }
 
 .reg-summary-block strong {
-    font-size: 1rem;
+    font-family: var(--font-display);
+    font-size: 1.0625rem;
     font-weight: 700;
+    font-variation-settings: "SOFT" 0, "WONK" 1;
 }
 
 .reg-summary-block p {
-    font-size: 0.92rem;
+    margin: 0;
+    font-size: 0.875rem;
     line-height: 1.5;
 }
 
 .reg-summary-price {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
-    padding-top: 1rem;
+    gap: 0.2rem;
 }
 
 .reg-summary-price span {
-    font-size: 0.8rem;
-    color: rgba(251, 245, 233, 0.7);
+    font-size: 0.75rem;
+    color: var(--brown-soft);
 }
 
 .reg-summary-price strong {
-    font-size: 1.75rem;
-    font-weight: 800;
-    color: var(--primary);
+    font-family: var(--font-display);
+    font-size: 1.625rem;
+    font-weight: 700;
+    font-variation-settings: "SOFT" 0, "WONK" 1;
 }
 
-/* ---- Steps card ---- */
+/* ---- What happens next ---- */
 .reg-steps-card {
-    background-color: var(--cream-deep);
-    border-radius: 1rem;
-    padding: 1.5rem;
+    padding: 1.4rem;
+    background-color: var(--pink-soft);
 }
 
 .reg-steps-card h3 {
-    margin-bottom: 1rem;
-    font-size: 1.05rem;
+    margin-bottom: 1.4rem;
+    font-family: var(--font-display);
+    font-size: 1.125rem;
     font-weight: 700;
-    color: var(--secondary);
+    font-variation-settings: "SOFT" 0, "WONK" 1;
 }
 
 .reg-steps-card ol {
     display: flex;
     flex-direction: column;
-    gap: 0.9rem;
+    gap: 1.4rem;
+    margin: 0 0 0.75rem;
+    padding: 0;
     list-style: none;
 }
 
 .reg-steps-card li {
     display: flex;
-    align-items: flex-start;
+    align-items: center;
     gap: 0.75rem;
-    font-size: 0.88rem;
-    line-height: 1.5;
-    color: var(--secondary);
+    font-size: 0.75rem;
 }
 
 .reg-steps-card li span {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 1.6rem;
-    height: 1.6rem;
-    border-radius: 50%;
-    background-color: #fff;
-    color: var(--secondary);
-    font-size: 0.72rem;
-    font-weight: 700;
     flex-shrink: 0;
+    width: 27px;
+    height: 27px;
+    border: var(--outline);
+    border-radius: 50%;
+    background-color: var(--lavender);
+    font-size: 0.6875rem;
+    font-weight: 600;
 }
 
 .reg-help {
-    font-size: 0.85rem;
-    color: var(--brown-soft);
-}
-
-.reg-help a {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.3rem;
+    margin: 0.4rem 0 0 1.25rem;
+    font-size: 0.8125rem;
     font-weight: 600;
+}
+
+/* ::deep because <a asp-page> gets no scope attribute */
+.reg-help ::deep a {
     color: var(--secondary);
+    text-decoration: underline;
+    text-underline-offset: 4px;
 }
 
-.reg-help a:hover {
-    color: var(--primary);
-}
-
-.reg-help a svg {
-    width: 14px;
-    height: 14px;
+.reg-help ::deep svg {
+    width: 15px;
+    height: 15px;
 }
 
 .reg-note {
-    margin-top: 0.25rem;
-    text-align: right;
-    font-size: 0.78rem;
+    margin: 0 0 0 1.25rem;
+    font-size: 0.75rem;
     color: var(--brown-soft);
 }
 
 /* ---- Empty state ---- */
 .reg-empty {
-    padding: 2rem;
-    background-color: #fff;
-    border: 1px solid var(--line);
-    border-radius: 1rem;
+    padding: 2.5rem 1.5rem;
+    background-color: var(--paper);
+    border: var(--outline);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
     text-align: center;
-}
-
-.reg-empty p {
-    margin-bottom: 1rem;
-    color: var(--brown-soft);
 }
 
 /* ---- Confirmation modal ---- */
 .confirmation-modal-content {
-    border: none;
-    border-radius: 1rem;
+    border: 2px solid var(--secondary);
+    border-radius: var(--radius-card);
     overflow: hidden;
+    background-color: var(--paper);
+    color: var(--secondary);
+    box-shadow: var(--shadow-btn);
 }
 
 .confirmation-modal-header {
-    background-color: var(--secondary);
-    color: var(--cream);
-    border: none;
+    padding: 0.9rem 1.5rem;
+    background-color: var(--lavender);
+    border-bottom: 1.5px solid var(--secondary);
 }
 
-.confirmation-modal-header .btn-close {
-    filter: invert(1);
+.confirmation-modal-header .modal-title {
+    display: flex;
+    align-items: center;
+    gap: 0.6rem;
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-variation-settings: "SOFT" 0, "WONK" 1;
 }
 
 .confirmation-modal-body {
-    color: var(--secondary);
+    padding: 1.5rem;
+    font-size: 0.875rem;
 }
 
 .confirmation-details {
     margin: 1rem 0;
-    padding: 1rem;
-    background-color: var(--cream-soft);
-    border-radius: 0.75rem;
+    padding: 0.9rem 1.1rem;
+    background-color: var(--lavender-soft);
+    border: var(--outline);
+    border-radius: 12px;
 }
 
 .detail-item {
     display: flex;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.35rem 0;
-    font-size: 0.9rem;
+    padding: 0.4rem 0;
+}
+
+.detail-item .detail-label,
+.detail-item .detail-value {
+    margin: 0;
+    font-size: 0.875rem;
+    letter-spacing: 0;
+    text-transform: none;
 }
 
 .detail-item .detail-label {
+    font-weight: 400;
     color: var(--brown-soft);
 }
 
 .detail-item .detail-value {
+    min-width: 0;
     font-weight: 600;
     text-align: right;
+    overflow-wrap: anywhere;
 }
 
 .detail-item.border-top {
-    margin-top: 0.35rem;
-    padding-top: 0.6rem;
-    border-top: 1px solid var(--line);
+    margin-top: 0.4rem;
+    padding-top: 0.8rem;
+    border-top: 1px solid var(--line) !important;
 }
 
 .confirmation-note {
-    font-size: 0.82rem;
+    margin: 0;
+    font-size: 0.75rem;
     color: var(--brown-soft);
 }
 
 .confirmation-modal-footer {
+    gap: 0.75rem;
+    padding: 0 1.5rem 1.5rem;
     border: none;
-    padding: 1rem 1.5rem 1.5rem;
 }
 
-.confirmation-modal-footer .btn {
-    padding: 0.6rem 1.2rem;
-    border-radius: 0.5rem;
-    font-size: 0.9rem;
-    font-weight: 600;
+.confirmation-modal-footer .reg-btn {
+    flex: 1;
+    min-height: 48px;
+    margin: 0;
+    padding-inline: 1rem;
 }
 
-.confirmation-modal-footer .btn-submit {
-    background-color: var(--primary);
-    border: none;
-    color: var(--secondary);
-}
-
-.confirmation-modal-footer .btn-submit:hover {
-    filter: brightness(0.95);
-    color: var(--secondary);
+.confirmation-modal-footer svg {
+    width: 16px;
+    height: 16px;
 }
 
 /* ---- Responsive ---- */
-@media (max-width: 980px) {
-    .reg-layout {
-        grid-template-columns: 1fr;
+@media (max-width: 1020px) {
+    .reg-wrapper {
+        grid-template-columns: minmax(0, 1fr);
     }
 
+    /* Show the chosen camp before the form */
     .reg-side {
         order: -1;
+    }
+
+    .reg-steps-card,
+    .reg-note {
+        display: none;
     }
 }
 
 @media (max-width: 640px) {
     .registration-form-section {
-        padding: 1.5rem 5% 3rem;
-    }
-
-    .reg-stepper {
-        flex-wrap: wrap;
-        gap: 0.6rem;
-        padding: 0.9rem 1rem;
-    }
-
-    .reg-step-line {
-        display: none;
+        padding-top: 1.5rem;
     }
 
     .reg-grid {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
     }
 
     .reg-card {
-        padding: 1.35rem;
+        padding: 1.25rem 1.25rem 1.75rem;
     }
 
-    .reg-actions {
-        flex-direction: column;
+    .reg-actions,
+    .confirmation-modal-footer {
+        flex-direction: column-reverse;
+        align-items: stretch;
     }
 
-    .reg-note {
-        text-align: left;
+    .reg-actions .reg-btn-gold,
+    .confirmation-modal-footer .reg-btn {
+        flex: none;
+        width: 100%;
     }
 }

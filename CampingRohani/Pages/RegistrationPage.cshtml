@@ -40,17 +40,15 @@
 
             <form id="registrationForm" method="post" class="reg-layout">
                 <!-- LEFT: FORM -->
-                <div class="reg-wrapper d-flex flex-wrap justify-content-around">
+                <div class="reg-wrapper">
                     <div class="reg-main">
                         <div class="reg-card">
                             <!-- 01 Data pribadi -->
                             <div class="reg-section-head">
                                 <span class="reg-section-num">01</span>
-                                <div>
-                                    <h2>Data pribadi</h2>
-                                    <p>Tanda * wajib diisi.</p>
-                                </div>
+                                <h2>Data pribadi</h2>
                             </div>
+                            <p class="reg-required-note">Tanda * wajib diisi.</p>
 
                             <div class="reg-grid">
                                 <div class="reg-field">
@@ -100,10 +98,8 @@
 
                             <!-- 02 Pilihan camping -->
                             <div class="reg-section-head">
-                                <span class="reg-section-num">02</span>
-                                <div>
-                                    <h2>Pilihan camping</h2>
-                                </div>
+                                <span class="reg-section-num reg-section-num-pink">02</span>
+                                <h2>Pilihan camping</h2>
                             </div>
 
                             <div class="reg-field">
@@ -193,7 +189,7 @@
 
                         <p class="reg-help">
                             Butuh bantuan?
-                            <a asp-page="/Index" asp-fragment="kontak">Hubungi panitia <i data-feather="message-circle"></i></a>
+                            <a asp-page="/Index" asp-fragment="kontak">Hubungi panitia <i data-feather="arrow-up-right"></i></a>
                         </p>
 
                         <p class="reg-note">Periksa kembali data sebelum melanjutkan.</p>
@@ -256,12 +252,12 @@
                 <p class="confirmation-note">Pastikan semua data di atas sudah benar sebelum menyelesaikan pendaftaran.</p>
             </div>
             <div class="modal-footer confirmation-modal-footer">
-                <a class="btn btn-secondary" data-bs-dismiss="modal">
+                <button type="button" class="reg-btn reg-btn-outline" data-bs-dismiss="modal">
                     <i data-feather="edit"></i> Ubah Data
-                </a>
-                <a class="btn btn-submit" id="confirmSubmitBtn">
+                </button>
+                <button type="button" class="reg-btn reg-btn-gold" id="confirmSubmitBtn">
                     <i data-feather="send"></i> Kirim Pendaftaran
-                </a>
+                </button>
             </div>
         </div>
     </div>

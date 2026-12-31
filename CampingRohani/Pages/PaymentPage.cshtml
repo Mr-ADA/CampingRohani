@@ -1,6 +1,7 @@
 ﻿@page
 @model CampingRohani.Pages.PaymentPageModel
 @using System.Globalization
+@using CampingRohani.Helper
 @{
     ViewData["Title"] = "Pembayaran";
 }
@@ -90,7 +91,7 @@
             {
             <form id="paymentForm" method="post" enctype="multipart/form-data" class="pay-layout">
                 <input type="hidden" name="RegistrationId" value="@Model.RegistrationId" />
-                <div class="form-wrapper d-flex flex-wrap justify-content-around">
+                <div class="pay-wrapper">
                     <!-- LEFT COLUMN -->
                     <div class="pay-left">
                         <!-- Langkah 01 -->
@@ -112,7 +113,7 @@
                                     var isSelected = contact.ContactPersonId == Model.SelectedContactId;
                                     <label class="pay-contact-card @(isSelected ? "is-selected" : "")"
                                            data-name="@contact.Name"
-                                           data-phone="@contact.Phone"
+                                           data-wa="@(WhatsAppFormat.Number(contact.Phone))"
                                            data-bank="@contact.BankName"
                                            data-account-number="@contact.AccountNumber"
                                            data-account-name="@contact.AccountName">
@@ -155,9 +156,9 @@
                         <!-- Help -->
                         <div class="pay-help">
                             <h3>Butuh bantuan pembayaran?</h3>
-                            <a id="waHelpLink" href="https://wa.me/@Model.SelectedContact?.Phone" target="_blank" rel="noopener noreferrer">
+                            <a id="waHelpLink" href="https://wa.me/@(WhatsAppFormat.Number(Model.SelectedContact?.Phone))" target="_blank" rel="noopener noreferrer">
                                 Chat <span id="waHelpName">@(Model.SelectedContact?.Name ?? "panitia")</span> di WhatsApp
-                                <i data-feather="message-circle"></i>
+                                <i data-feather="arrow-up-right"></i>
                             </a>
                         </div>
                     </div>
@@ -214,7 +215,7 @@
                                 <label>Bukti transfer <span>*</span></label>
                                 <label class="pay-upload" id="uploadArea" for="proofImage">
                                     <input type="file" id="proofImage" name="ProofImage" accept=".jpg,.jpeg,.png,.pdf" required>
-                                    <span class="pay-upload-icon"><i data-feather="upload"></i></span>
+                                    <span class="pay-upload-icon"><i data-feather="arrow-up"></i></span>
                                     <span class="pay-upload-title">Klik untuk unggah atau tarik bukti ke sini</span>
                                     <span class="pay-upload-hint">JPG, PNG, atau PDF · Maksimal 5 MB</span>
                                 </label>
@@ -339,7 +340,6 @@
             });
 
             const name = card.dataset.name || '';
-            const phone = card.dataset.phone || '';
             const bank = card.dataset.bank || '-';
             const accountNumber = card.dataset.accountNumber || '-';
             const accountName = card.dataset.accountName || '-';
@@ -353,8 +353,8 @@
             document.getElementById('waHelpName').textContent = name || 'panitia';
 
             const wa = document.getElementById('waHelpLink');
-            const digits = phone.replace(/\D/g, '');
-            wa.href = digits ? ('https://wa.me/' + digits) : '#';
+            const waNumber = card.dataset.wa || '';
+            wa.href = waNumber ? ('https://wa.me/' + waNumber) : '#';
         }
 
         function copyAccountNumber() {

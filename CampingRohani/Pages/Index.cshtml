@@ -1,8 +1,10 @@
 ﻿@page
 @using System.Globalization
+@using CampingRohani.Helper
 @model IndexModel
 @{
     ViewData["Title"] = "Camping Rohani";
+    const string eventYear = "2027";
 }
 
 <!-- ============================================
@@ -11,27 +13,36 @@
 <section id="home" class="home-hero">
     <div class="home-shell home-hero-grid">
         <div class="home-hero-copy">
-            <span class="home-badge">Camping Rohani 2026</span>
-            <p class="home-eyebrow">Camping Rohani Muda – Mudi Katolik Se–Indonesia 2026</p>
-            <h1 class="home-hero-title">BE COURAGEOUS!</h1>
+            <span class="home-badge">Camping Rohani @eventYear</span>
+            <p class="home-eyebrow">Camping Rohani Muda-Mudi Katolik Se-Indonesia @eventYear</p>
+            <h1 class="home-hero-title">Come, Be My Light!</h1>
             <blockquote class="home-quote">
-                <p>"I have told you these things, so that in me you may have peace. In this world you will have trouble. But take heart! I have overcome the world."</p>
-                <cite>John 16:33</cite>
+                <p>“I am the light of the world. Whoever follows me will never walk in darkness, but will have the light of life.”</p>
+                <cite>John 8:12</cite>
             </blockquote>
-            <a href="#camping" class="home-btn home-btn-gold">Temukan campmu <span aria-hidden="true">→</span></a>
+            <a href="#camping" class="home-btn home-btn-gold">Temukan campingmu <span aria-hidden="true">→</span></a>
         </div>
 
         <div class="home-hero-poster">
             <div class="home-poster-card">
-                <img src="~/assets/poster2026.png" alt="Poster Camping Rohani 2026" />
+                <div class="home-window-bar" aria-hidden="true">
+                    <span>Camping Rohani / @eventYear</span>
+                    <span class="home-window-control"></span>
+                    <span class="home-window-control"></span>
+                    <span class="home-window-control"></span>
+                </div>
+                <img src="~/assets/lighthouse2027.png" width="418" height="234" alt="Ilustrasi mercusuar yang memancarkan cahaya di langit senja" />
                 <div class="home-poster-caption">
-                    <h3>BE COURAGEOUS!</h3>
-                    <p>"For I have overcome the world." – Yohanes 16:33</p>
+                    <h2>Come, Be My Light!</h2>
+                    <p>Rejoicing in Hope, Shining in His Light · Yohanes 8:12</p>
                 </div>
             </div>
-            <span class="home-poster-location">Pertapaan Karmel - Malang</span>
+            <span class="home-poster-location">Pertapaan Karmel · Malang</span>
+            <svg class="home-star home-star-lg" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 30 18 46 24 30 30 24 46 18 30 2 24 18 18Z" /></svg>
+            <svg class="home-star home-star-sm" viewBox="0 0 48 48" aria-hidden="true"><path d="M24 2 30 18 46 24 30 30 24 46 18 30 2 24 18 18Z" /></svg>
         </div>
     </div>
+    <div class="home-checker" aria-hidden="true"></div>
 </section>
 
 <!-- ============================================
@@ -79,7 +90,7 @@
             {
                 "Ruang untuk mengenal diri, membangun persahabatan, dan bertumbuh dalam iman.",
                 "Belajar mengenal Tuhan lewat kebersamaan yang hangat dan penuh sukacita.",
-                "Ambil jeda dari rutinitas. Temukan keberanian untuk menjalani panggilanmu."
+                "Ambil jeda dari rutinitas. Temukan terang untuk menjalani panggilanmu."
             };
         }
 
@@ -95,7 +106,7 @@
 
                 <article class="home-camp-card @(isOpen ? "is-open" : "")">
                     <div class="home-camp-top">
-                        <span class="home-camp-pill">@(isOpen ? "Pendaftaran terbuka" : "Camping 2026")</span>
+                        <span class="home-camp-pill">@(isOpen ? "Pendaftaran terbuka" : $"Camping {camp.StartDate.Year}")</span>
                         <span class="home-camp-number">@((i + 1).ToString("D2"))</span>
                     </div>
                     <h3 class="home-camp-title">@camp.CampName</h3>
@@ -142,7 +153,7 @@
             <div class="home-value">
                 <span class="home-value-num">03</span>
                 <h3>Semangat yang baru</h3>
-                <p>Pulang dengan keberanian dan makna baru dalam keseharian.</p>
+                <p>Pulang membawa harapan dan terang baru dalam keseharian.</p>
             </div>
         </div>
     </div>
@@ -163,7 +174,7 @@
                 <form method="get" asp-page="/Index" asp-fragment="cek" class="home-check-form">
                     <div class="home-check-fields">
                         <label>
-                            <span>Nomor HP / Whatsapp</span>
+                            <span>Nomor HP / WhatsApp</span>
                             <input asp-for="SearchPhone" type="tel" placeholder="Contoh: 0812 3456 7890" autocomplete="off" required>
                         </label>
                         <label>
@@ -171,7 +182,7 @@
                             <input asp-for="SearchRegistrationId" type="text" placeholder="Contoh: TPM-0001" autocomplete="off" required>
                         </label>
                     </div>
-                    <button type="submit" class="home-btn home-btn-dark home-btn-block">
+                    <button type="submit" class="home-btn home-btn-gold home-btn-block">
                         Cek status <span aria-hidden="true">→</span>
                     </button>
                 </form>
@@ -200,7 +211,7 @@
                                 <div class="home-lookup-row"><span>Menunggu Verifikasi</span><strong class="status-pending">Rp @Model.Lookup.PendingAmount.ToString("N0", new CultureInfo("id-ID"))</strong></div>
                             }
                             <div class="home-lookup-row"><span>Sisa Pembayaran</span><strong>Rp @Model.Lookup.Remaining.ToString("N0", new CultureInfo("id-ID"))</strong></div>
-                            <a asp-page="/PaymentPage" asp-route-registrationId="@Model.Lookup.RegistrationId" class="home-btn home-btn-dark">
+                            <a asp-page="/PaymentPage" asp-route-registrationId="@Model.Lookup.RegistrationId" class="home-btn home-btn-gold">
                                 Lanjutkan Pembayaran
                             </a>
                         </div>
@@ -219,7 +230,7 @@
         <div class="home-contact-head">
             <div>
                 <p class="home-kicker">Ada pertanyaan?</p>
-                <h2 class="home-heading">Kami siap menemani.</h2>
+                <h2 class="home-heading">Kami siap menemanimu.</h2>
                 <p class="home-sub">Pilih contact person dari daerahmu untuk informasi dan bantuan pendaftaran.</p>
             </div>
 
@@ -236,9 +247,9 @@
                     <p class="home-contact-region">@contactPerson.Region.RegionName</p>
                     <h3>@contactPerson.Name</h3>
                     <p class="home-contact-phone">@contactPerson.Phone</p>
-                    <a href="https://wa.me/@contactPerson.Phone?text=Halo%2C%20saya%20ingin%20bertanya%20tentang%20Camping%20Rohani%202026"
+                    <a href="https://wa.me/@(WhatsAppFormat.Number(contactPerson.Phone))?text=Halo%2C%20saya%20ingin%20bertanya%20tentang%20Camping%20Rohani%20@(eventYear)"
                        target="_blank" rel="noopener noreferrer" class="home-contact-wa">
-                        Chat WhatsApp <i data-feather="message-circle"></i>
+                        Chat WhatsApp <i data-feather="arrow-up-right"></i>
                     </a>
                 </article>
             }

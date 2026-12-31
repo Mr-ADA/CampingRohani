@@ -1,4 +1,10 @@
-﻿<!DOCTYPE html>
+﻿@{
+    // Home invites visitors to register; the form pages offer the status check instead.
+    var isHome = ViewContext.RouteData.Values["page"]?.ToString() == "/Index";
+    var ctaText = isHome ? "Daftar Yuk!" : "Cek pendaftaran";
+    var ctaFragment = isHome ? "camping" : "cek";
+}
+<!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="utf-8" />
@@ -10,7 +16,7 @@
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,300;0,400;0,700;1,700&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@@9..144,600..900,0,1&family=Lora:ital,wght@@1,400..600&family=Poppins:wght@@400;500;600;700&display=swap" rel="stylesheet" />
 
     <!-- Feather icons -->
     <script src="https://unpkg.com/feather-icons"></script>
@@ -21,13 +27,13 @@
             <a asp-page="/Index" asp-fragment="home" class="nav-brand">Camping Rohani</a>
 
             <div class="nav-links" id="primaryNav">
-                <a asp-page="/Index" asp-fragment="home">Beranda</a>
+                <a asp-page="/Index" asp-fragment="home" class="@(isHome ? "is-current" : "")">Beranda</a>
                 <a asp-page="/Index" asp-fragment="camping">Pilihan camping</a>
                 <a asp-page="/Index" asp-fragment="kontak">Kontak</a>
-                <a asp-page="/Index" asp-fragment="cek" class="nav-cta-mobile">Daftar Yuk!</a>
+                <a asp-page="/Index" asp-fragment="@ctaFragment" class="nav-cta-mobile">@ctaText</a>
             </div>
 
-            <a asp-page="/Index" asp-fragment="camping" class="nav-cta">Daftar Yuk! </a>
+            <a asp-page="/Index" asp-fragment="@ctaFragment" class="nav-cta">@ctaText</a>
 
             <button type="button"
                     class="nav-toggle"
@@ -48,7 +54,7 @@
     @if (ViewData["ThinFooter"] is true)
     {
         <footer class="site-footer-text">
-            <div class="site-footer-text-inner">Camping Rohani · Berani melangkah, bertumbuh bersama.</div>
+            <div class="site-footer-text-inner">Camping Rohani · Menjadi terang, bertumbuh bersama.</div>
         </footer>
     }
     else

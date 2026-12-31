@@ -139,7 +139,7 @@ software.
 | BR-08 | Registration **closes automatically** at the camp deadline (both web and GForm channels); manual open/close only by Master/Admin with an audit record. |
 | BR-09 | SD camp requires a **chaperone (pendamping)**; fee and ratio TBD (OQ-7); a chaperone can take a transport seat. |
 | BR-10 | Every payment must have **exactly one proof of transfer**, reviewed by an admin. Status flow: `Pending → Verified → Success`, or `Pending → Rejected` (resubmission allowed). |
-| BR-11 | One participant = one registration per camp. GForm imports must **deduplicate** (name + phone + email) and flag conflicts for admin resolution. |
+| BR-11 | One participant = one registration per camp. GForm imports must **deduplicate** (name + phone + email) and flag conflicts for admin resolution. *Web form (decided 2026-12-31): same name + same phone in the same camp is refused; siblings may share a phone number.* |
 | BR-12 | Registrations made by a Suster are tagged with that Suster as **registrar**. |
 | BR-13 | The **WA group invitation link** (per camp or region) is shown on the registration confirmation and on the user dashboard reminder. |
 

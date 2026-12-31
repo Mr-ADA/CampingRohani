@@ -84,7 +84,9 @@ load ignores `contactQuery`).
 
 - GET: loads camps + regions for the selected camp.
 - POST (`OnPostAsync`, everything inline):
-  1. Validate camp and region.
+  1. Validate on the server: camp accepts registrations, form fields (`Model/RegistrationInput.cs`),
+     region, contact person available, and no duplicate name + phone in this camp. On any error the
+     form is shown again with a message and the visitor's input.
   2. `ICounterService.NextRegistrationAsync` — `CampCode` + `-` + running number, e.g. `TGMH27-0001`.
   3. `ClsCommon.AssignContactPerson(regionId)` — least-loaded CP in region.
   4. Create `Participant` (running `IdNum` = max + 1).

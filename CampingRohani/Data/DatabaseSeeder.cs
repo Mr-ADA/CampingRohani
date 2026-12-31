@@ -24,13 +24,13 @@ public class DatabaseSeeder
         var camp = new Camp
         {
             CampId = 1,
-            CampName = "Camping Rohani Mahasiswa 2026",
-            CampCode = "TGMH26",
+            CampName = "Camping Rohani Mahasiswa 2027",
+            CampCode = "TGMH27",
             Price = 250000m,
             CampLocation = "Pertapaan Karmel, Ngadireso, Tumpang, Malang",
-            CampTheme = "Be Courageous",
-            StartDate = new DateTime(2026, 8, 5),
-            EndDate = new DateTime(2026, 8, 9),
+            CampTheme = "Come, Be My Light!",
+            StartDate = new DateTime(2027, 8, 5),
+            EndDate = new DateTime(2027, 8, 9),
             CreatedTime = now,
             UpdatedTime = now
         };

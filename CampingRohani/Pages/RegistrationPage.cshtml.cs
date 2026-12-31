@@ -1,7 +1,7 @@
 using CampingRohani.Model;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
-using System;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.EntityFrameworkCore;
 using CampingRohani.Data;
 using CampingRohani.Helper;
@@ -26,10 +26,15 @@ namespace CampingRohani.Pages
         }
 
         [BindProperty]
-        public Participant Participant { get; set; }
+        public RegistrationInput Participant { get; set; } = new();
 
+        // The checkbox is only sent when ticked.
         [BindProperty]
-        public Registration Registration { get; set; }
+        [Required(ErrorMessage = "Setujui syarat dan ketentuan untuk melanjutkan.")]
+        public string? AgreeTerms { get; set; }
+
+        // True when this name + phone is already registered for the camp (shows the Cek Pendaftaran link).
+        public bool IsDuplicate { get; private set; }
 
         [BindProperty(SupportsGet = true)]
         public int CampId { get; set; }
@@ -79,7 +84,7 @@ namespace CampingRohani.Pages
                 }
                 else
                 {
-                    var firstCamp = AvailableCamps.FirstOrDefault();
+                    var firstCamp = AvailableCamps.FirstOrDefault(c => c.AcceptsRegistration) ?? AvailableCamps.FirstOrDefault();
                     if (firstCamp != null)
                     {
                         CampId = firstCamp.CampId;
@@ -109,52 +114,52 @@ namespace CampingRohani.Pages
 
             try
             {
-                // =============================== Validate Camp ===============================
-                // Validate camp exists
-                var camp = await _context.Camps
-                    .FirstOrDefaultAsync(c => c.CampId == CampId);
-
-                if (camp == null)
+                // =============================== Validate ===============================
+                var camp = await _context.Camps.FirstOrDefaultAsync(c => c.CampId == CampId);
+                if (camp is null)
                 {
-                    ModelState.AddModelError("", "Jenis camping yang dipilih tidak valid.");
-
-                    AvailableCamps = await _context.Camps
-                        .AsNoTracking()
-                        .OrderBy(c => c.StartDate)
-                        .ToListAsync();
-                    return Page();
+                    return await ShowErrorAsync("Jenis camping yang dipilih tidak valid.");
                 }
 
-                SelectedCamp = camp;
+                // The page shows its own "closed" notice in this case.
+                if (!camp.AcceptsRegistration)
+                {
+                    return await ShowErrorAsync(null);
+                }
 
-                // =============================== Validate Region ===============================
-                // Validate region exists and belongs to the camp
+                if (!ModelState.IsValid)
+                {
+                    return await ShowErrorAsync(null);
+                }
+
                 var region = await _context.Regions
                     .FirstOrDefaultAsync(r => r.RegionId == Participant.RegionId && r.CampId == CampId);
-
-                if (region == null)
+                if (region is null)
                 {
-                    ModelState.AddModelError(nameof(Participant.RegionId), "Wilayah yang dipilih tidak valid.");
-                    
-                    AvailableCamps = await _context.Camps
-                       .AsNoTracking()
-                       .OrderBy(c => c.StartDate)
-                       .ToListAsync();
-
-                    AvailableRegions = await _context.Regions
-                        .AsNoTracking()
-                        .Where(r => r.CampId == CampId)
-                        .OrderBy(r => r.RegionName)
-                        .ToListAsync();
-                    return Page();
+                    return await ShowErrorAsync("Daerah yang dipilih tidak valid.");
                 }
 
-                // =============================== Generate IDs + contact person (one atomic transaction) ===============================
                 int contactPersonId = _common.AssignContactPerson(region.RegionId);
+                if (contactPersonId == 0)
+                {
+                    ClsHelper.LogWarning($"Region {region.RegionId} has no contact person; registration refused");
+                    return await ShowErrorAsync("Belum ada contact person untuk daerah ini. Silakan hubungi panitia.");
+                }
 
+                // =============================== Generate IDs (one atomic transaction) ===============================
                 await using var transaction = await _context.Database.BeginTransactionAsync();
 
                 var (registrationId, _) = await _counterService.NextRegistrationAsync(CampId, camp.CampCode);
+
+                // Checked after the counter took its row lock: registrations for one camp now wait for
+                // each other, so a double click can't slip two copies past this check.
+                if (await IsAlreadyRegisteredAsync())
+                {
+                    await transaction.RollbackAsync(); // also gives the running number back
+                    IsDuplicate = true;
+                    return await ShowErrorAsync(null);
+                }
+
                 var (participantId, participantRunning) = await _counterService.NextParticipantAsync(DateTime.Now.Year);
                 var (paymentId, paymentRunning) = await _counterService.NextPaymentAsync(CampId);
 
@@ -164,11 +169,11 @@ namespace CampingRohani.Pages
                     ParticipantId = participantId,
                     IdNum = participantRunning,
                     RegionId = region.RegionId,
-                    Name = Participant.Name,
-                    Phone = Participant.Phone,
-                    Email = Participant.Email,
-                    Parish = Participant.Parish,
-                    Age = Participant.Age,
+                    Name = Participant.CleanName,
+                    Phone = Participant.Phone!.Trim(),
+                    Email = Participant.Email!.Trim(),
+                    Parish = Participant.Parish!.Trim(),
+                    Age = Participant.Age!.Value,
                     // The note is optional: an empty field binds as null, but the column is NOT NULL.
                     AdditionalDescription = Participant.AdditionalDescription?.Trim() ?? "",
                     CreatedTime = DateTime.Now,
@@ -232,17 +237,46 @@ namespace CampingRohani.Pages
             catch(Exception ex)
             {
                 ClsHelper.LogError(ex, "Error processing registration");
-                AvailableCamps = await _context.Camps
-                    .AsNoTracking()
-                    .OrderBy(c => c.StartDate)
-                    .ToListAsync();
-                AvailableRegions = await _context.Regions
-                    .AsNoTracking()
-                    .Where(r => r.CampId == CampId)
-                    .OrderBy(r => r.RegionName)
-                    .ToListAsync();
-                return Page();
+                return await ShowErrorAsync("Pendaftaran belum tersimpan karena ada gangguan. Silakan coba lagi, atau hubungi panitia jika masih gagal.");
             }
+        }
+
+        /// <summary>BR-11: the same name + phone number may register only once per camp.</summary>
+        private async Task<bool> IsAlreadyRegisteredAsync()
+        {
+            var name = Participant.CleanName.ToLower();
+            var phone = WhatsAppFormat.Number(Participant.Phone);
+
+            var phonesWithSameName = await _context.Registrations
+                .AsNoTracking()
+                .Where(r => r.CampId == CampId && r.Participant.Name.ToLower() == name)
+                .Select(r => r.Participant.Phone)
+                .ToListAsync();
+
+            // Compared as 62812..., so "0812 3456" and "+62 812-3456" are the same number.
+            return phonesWithSameName.Any(p => WhatsAppFormat.Number(p) == phone);
+        }
+
+        /// <summary>Shows the form again with everything the visitor typed, plus an optional message.</summary>
+        private async Task<IActionResult> ShowErrorAsync(string? message)
+        {
+            if (message is not null)
+            {
+                ModelState.AddModelError("", message);
+            }
+
+            AvailableCamps = await _context.Camps
+                .AsNoTracking()
+                .OrderBy(c => c.StartDate)
+                .ToListAsync();
+            SelectedCamp = AvailableCamps.FirstOrDefault(c => c.CampId == CampId);
+            AvailableRegions = await _context.Regions
+                .AsNoTracking()
+                .Where(r => r.CampId == CampId)
+                .OrderBy(r => r.RegionName)
+                .ToListAsync();
+
+            return Page();
         }
     }
 }

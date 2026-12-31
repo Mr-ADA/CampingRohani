@@ -29,6 +29,8 @@ flowchart TD
         A3["Show confirmation + WA group link"]
         A4["Show camp-closed notice"]
         A5["Show validation errors"]
+        C3{"Same name + phone already<br/>registered for this camp?"}
+        A6["Show 'already registered'<br/>+ link to Cek Pendaftaran"]
     end
 
     S3 --> C1
@@ -37,11 +39,15 @@ flowchart TD
     S4 --> S5 --> S6
     S6 --> C2
     C2 -- "No" --> A5 --> S7 --> S6
-    C2 -- "Yes" --> A1 --> A2 --> A3 --> S8 --> S9
+    C2 -- "Yes" --> C3
+    C3 -- "Yes" --> A6
+    C3 -- "No" --> A1 --> A2 --> A3 --> S8 --> S9
 ```
 
 **Notes**
 
+- C1 runs when the form opens and again on submit.
+- C3: siblings may share a phone number, because the name must match too. The message never shows the existing registration code.
 - The deadline check (C1) is server-side; hiding the button in the UI is not sufficient.
 - Fee computation (A1) never accepts a user-typed price (FR-07).
 - If the user chooses no transport section, the transport fee is simply excluded; Admin can assign a section later (UC-08).

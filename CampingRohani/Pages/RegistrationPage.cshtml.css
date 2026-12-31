@@ -11,6 +11,28 @@
     margin: 0 auto;
 }
 
+/* ---- Messages ---- */
+.reg-alert {
+    margin-bottom: 1.5rem;
+    padding: 0.9rem 1.2rem;
+    border: 1.35px solid currentColor;
+    border-radius: 12px;
+    background-color: #fdecea;
+    color: var(--danger);
+    font-size: 0.875rem;
+    font-weight: 500;
+}
+
+.reg-alert ul {
+    margin: 0.4rem 0 0;
+    padding-left: 1.2rem;
+}
+
+.reg-alert a {
+    color: inherit;
+    text-decoration: underline;
+}
+
 /* ---- Layout ---- */
 .reg-wrapper {
     display: grid;

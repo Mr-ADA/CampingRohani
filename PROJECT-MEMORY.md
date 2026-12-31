@@ -202,6 +202,10 @@ saved proof deleted if the DB save fails · request size capped at 6 MB. Tested 
   cookie, 2 hours). Cek Pendaftaran moved from GET to POST. Details: `Documentations/07` §2.1.
 - Rate limiting per IP on public forms and staff login (`Middleware/PublicFormRateLimit.cs`).
   Needs forwarded headers when hosted behind a proxy (`Documentations/08`).
+- Registration form hardened (TODO #5): binds `RegistrationInput` instead of the entity, refuses
+  closed/started camps (`Camp.AcceptsRegistration`) and duplicates (same name + phone per camp,
+  decided by Allen), and shows errors with the input kept. The duplicate check runs inside the
+  counter's row lock, so double clicks save once.
 - 2027 poster theme committed (`ae53597`).
 - The 10 dummy registrations (`0001`…`0010`) were cleared from the dev DB and the counter reset, so the next code is `TGMH27-0001`.
 

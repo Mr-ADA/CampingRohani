@@ -98,7 +98,7 @@
             @for (var i = 0; i < Model.Camps.Count; i++)
             {
                 var camp = Model.Camps[i];
-                var isOpen = camp.IsRegistrationOpen && camp.StartDate > DateTime.UtcNow;
+                var isOpen = camp.AcceptsRegistration;
                 var description = campDescriptions[i % campDescriptions.Length];
                 var sameMonth = camp.StartDate.Month == camp.EndDate.Month && camp.StartDate.Year == camp.EndDate.Year;
                 var startText = camp.StartDate.ToString(sameMonth ? "dd" : "dd MMM", new CultureInfo("id-ID"));

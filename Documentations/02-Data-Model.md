@@ -18,7 +18,7 @@ Status markers: **Current** = exists in code today · **Planned** = target per P
 | `Price` | decimal | base price (HPP). PRD BR-01: SD 350.000, SMP 250.000, Mahasiswa 350.000 |
 | `CampLocation`, `CampTheme` | string | |
 | `ParticipantCategory` | string | e.g., SD / SMP / Mahasiswa |
-| `IsRegistrationOpen` | bool | manual open/close; PRD FR-06 adds automatic closure |
+| `IsRegistrationOpen` | bool | manual open/close; PRD FR-06 adds automatic closure. Code checks `Camp.AcceptsRegistration` (open **and** not started yet), not this flag alone |
 | `StartDate`, `EndDate` | DateTime | D-day = `StartDate` for refund rules (BR-06) |
 | `CreatedTime`, `UpdatedTime` | DateTime | |
 | Nav | | `Registrations`, `Regions`, `TransportSections` |
@@ -75,7 +75,9 @@ Status markers: **Current** = exists in code today · **Planned** = target per P
 | `RegistrationTime`, `CreatedTime`, `UpdatedTime` | DateTime | |
 
 > **Resolved:** removed `PaymentId` + `Payment` (singular). Payment is now a 1:N collection with
-> the FK on `Payment.RegistrationId`. Unique index `(ParticipantId, CampId)` enforces BR-11.
+> the FK on `Payment.RegistrationId`. Unique index `(ParticipantId, CampId)`
+> supports BR-11. Each web registration creates a new participant, so the actual duplicate check is
+> same name + phone per camp in `RegistrationPage` (ignores case, extra spaces and phone format).
 
 ### RegistrationContactPerson (`Model/RegistrationContactPerson.cs`) — junction
 

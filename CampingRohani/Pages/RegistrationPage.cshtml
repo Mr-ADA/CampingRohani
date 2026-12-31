@@ -31,7 +31,35 @@
         <h1 class="reg-heading">Langkah baru dimulai dari sini.</h1>
         <p class="reg-sub">Isi data dirimu dengan benar. Setelah ini, kamu dapat memilih contact person dan melakukan pembayaran.</p>
 
-        @if (Model.SelectedCamp != null)
+        @if (Model.IsDuplicate)
+        {
+            <div class="reg-alert" role="alert">
+                Nama dan nomor WhatsApp ini sudah terdaftar di camping ini.
+                <a asp-page="/Index" asp-fragment="cek">Cek status pendaftaranmu</a>, atau
+                <a asp-page="/Index" asp-fragment="kontak">hubungi panitia</a> jika lupa nomor registrasi.
+            </div>
+        }
+        else if (!ViewData.ModelState.IsValid && Model.SelectedCamp?.AcceptsRegistration != false)
+        {
+            <div class="reg-alert" role="alert">
+                <strong>Pendaftaran belum terkirim:</strong>
+                <ul>
+                    @foreach (var error in ViewData.ModelState.Values.SelectMany(v => v.Errors))
+                    {
+                        <li>@error.ErrorMessage</li>
+                    }
+                </ul>
+            </div>
+        }
+
+        @if (Model.SelectedCamp is { AcceptsRegistration: false })
+        {
+            <div class="reg-empty">
+                <p>Pendaftaran untuk @Model.SelectedCamp.CampName sedang ditutup.</p>
+                <a asp-page="/Index" asp-fragment="kontak" class="reg-btn reg-btn-gold">Tanya panitia</a>
+            </div>
+        }
+        else if (Model.SelectedCamp != null)
         {
             var camp = Model.SelectedCamp;
             var sameMonth = camp.StartDate.Month == camp.EndDate.Month && camp.StartDate.Year == camp.EndDate.Year;
@@ -53,25 +81,25 @@
                             <div class="reg-grid">
                                 <div class="reg-field">
                                     <label for="participantName">Nama lengkap <span>*</span></label>
-                                    <input type="text" name="Participant.Name" id="participantName" placeholder="Contoh: Budi Santoso" required>
+                                    <input type="text" name="Participant.Name" id="participantName" value="@Model.Participant.Name" maxlength="200" placeholder="Contoh: Budi Santoso" required>
                                     <small>Sesuai nama pada kartu identitas.</small>
                                 </div>
 
                                 <div class="reg-field">
                                     <label for="participantEmail">Email <span>*</span></label>
-                                    <input type="email" name="Participant.Email" id="participantEmail" placeholder="Contoh: nama@email.com" required>
+                                    <input type="email" name="Participant.Email" id="participantEmail" value="@Model.Participant.Email" maxlength="200" placeholder="Contoh: nama@email.com" required>
                                     <small>Untuk menerima informasi registrasi.</small>
                                 </div>
 
                                 <div class="reg-field">
                                     <label for="participantPhone">Nomor WhatsApp <span>*</span></label>
-                                    <input type="tel" name="Participant.Phone" id="participantPhone" placeholder="+62 812 3456 7890" required>
+                                    <input type="tel" name="Participant.Phone" id="participantPhone" value="@Model.Participant.Phone" maxlength="30" placeholder="+62 812 3456 7890" required>
                                     <small>Gunakan nomor aktif dengan kode +62.</small>
                                 </div>
 
                                 <div class="reg-field">
                                     <label for="participantParish">Paroki / gereja <span>*</span></label>
-                                    <input type="text" name="Participant.Parish" id="participantParish" placeholder="Contoh: Paroki Santo Petrus" required>
+                                    <input type="text" name="Participant.Parish" id="participantParish" value="@Model.Participant.Parish" maxlength="200" placeholder="Contoh: Paroki Santo Petrus" required>
                                     <small>Nama paroki atau gereja asalmu.</small>
                                 </div>
 
@@ -81,7 +109,7 @@
                                         <option value="">Pilih daerah</option>
                                         @foreach (var region in Model.AvailableRegions)
                                         {
-                                            <option value="@region.RegionId">@region.RegionName</option>
+                                            <option value="@region.RegionId" selected="@(region.RegionId == Model.Participant.RegionId)">@region.RegionName</option>
                                         }
                                     </select>
                                     <small>Pilih kota atau daerah tempat tinggalmu.</small>
@@ -89,7 +117,7 @@
 
                                 <div class="reg-field">
                                     <label for="participantAge">Usia <span>*</span></label>
-                                    <input type="number" name="Participant.Age" id="participantAge" placeholder="Contoh: 25" min="1" max="120" required>
+                                    <input type="number" name="Participant.Age" id="participantAge" value="@Model.Participant.Age" placeholder="Contoh: 25" min="1" max="120" required>
                                     <small>Usia saat kegiatan dimulai.</small>
                                 </div>
                             </div>
@@ -127,13 +155,13 @@
 
                             <div class="reg-field">
                                 <label for="registrationNotes">Catatan khusus (opsional)</label>
-                                <textarea name="Participant.AdditionalDescription" id="registrationNotes" rows="4" placeholder="Ceritakan alergi makanan, kebutuhan khusus, atau hal lain yang perlu diketahui panitia."></textarea>
+                                <textarea name="Participant.AdditionalDescription" id="registrationNotes" rows="4" maxlength="2000" placeholder="Ceritakan alergi makanan, kebutuhan khusus, atau hal lain yang perlu diketahui panitia.">@Model.Participant.AdditionalDescription</textarea>
                             </div>
 
                             <hr class="reg-divider" />
 
                             <div class="reg-terms">
-                                <input type="checkbox" id="agreeTerms" name="agreeTerms" required>
+                                <input type="checkbox" id="agreeTerms" name="AgreeTerms" value="yes" checked="@(Model.AgreeTerms != null)" required>
                                 <label for="agreeTerms">
                                     Saya telah membaca dan menyetujui <a href="#">syarat dan ketentuan</a> kegiatan camping. <span>*</span>
                                 </label>
@@ -306,8 +334,11 @@
 
             // Real submit (bypasses the submit event, so no modal loop).
             confirmSubmitBtn.addEventListener('click', function () {
+                confirmSubmitBtn.disabled = true; // one click, one registration
                 form.submit();
             });
+            // Coming back with the browser's Back button must not leave it disabled.
+            window.addEventListener('pageshow', function () { confirmSubmitBtn.disabled = false; });
         });
     </script>
 }

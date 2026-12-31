@@ -171,7 +171,11 @@
             </div>
 
             <div class="home-check-form-wrap">
-                <form method="get" asp-page="/Index" asp-fragment="cek" class="home-check-form">
+                @if (!string.IsNullOrEmpty(Model.CheckNotice))
+                {
+                    <p class="home-check-notice" role="status">@Model.CheckNotice</p>
+                }
+                <form method="post" asp-page="/Index" asp-page-handler="Check" asp-fragment="cek" class="home-check-form">
                     <div class="home-check-fields">
                         <label>
                             <span>Nomor HP / WhatsApp</span>
@@ -179,7 +183,7 @@
                         </label>
                         <label>
                             <span>Nomor registrasi</span>
-                            <input asp-for="SearchRegistrationId" type="text" placeholder="Contoh: TPM-0001" autocomplete="off" required>
+                            <input asp-for="SearchRegistrationId" type="text" placeholder="Contoh: TGMH27-0001" autocomplete="off" required>
                         </label>
                     </div>
                     <button type="submit" class="home-btn home-btn-gold home-btn-block">
@@ -192,7 +196,7 @@
                     @if (Model.LookupNotFound)
                     {
                         <div class="home-lookup home-lookup-empty">
-                            <p>Kamu belum mendaftar, Yuk daftar dulu!</p>
+                            <p>Data tidak ditemukan. Periksa lagi nomor HP dan nomor registrasimu, atau daftar dulu yuk!</p>
                             <a href="#camping" class="home-btn home-btn-gold">Daftar sekarang</a>
                         </div>
                     }

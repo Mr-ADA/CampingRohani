@@ -104,7 +104,7 @@ Enums: `PaymentType {DP, Full, Transportation, CancelFull, CancelDP, CancelTrans
 > single clean `InitialCreate`. See `Documentations/02-Data-Model.md`.
 
 ### ID formats (kept for compatibility)
-- Registration: `{CampCode}{running:D4}` e.g. `TPMH20260001` (`ClsCommon.GenerateRegistrationCode`)
+- Registration: `{CampCode}-{running:D4}` e.g. `TGMH27-0001`; `CampCode` = site + category + 2-digit year (`Helper/RegistrationCode`, `Documentations/02` §6)
 - Participant: `P{year}{running:D4}` e.g. `P20260001`
 - Payment: `{CampId:D2}{ddMMyyyy}{running:D4}`
 
@@ -192,8 +192,18 @@ pending OQ-1) and must be below the remaining balance · "Full" = remaining bala
 DP/Full payments count as paid) · form hidden while a payment is Pending or when fully paid ·
 Rejected payment shows the reason and is **replaced in place** on resubmit (old proof deleted) ·
 saved proof deleted if the DB save fails · request size capped at 6 MB. Tested against MariaDB.
-Still open: payment page is reachable by registration code alone (sequential → enumerable);
-should also require phone (Security doc #7).
+(Payment page access by code alone was fixed 2026-12-31, below.)
+
+**2026-12-31 — registration code + payment access:**
+- Code is now `TGMH27-0001`. Before this, `CampCode` was never set, so codes were just `0001`…`0010`.
+  Year instead of full date because camp dates can move. Dev DB camp 1 set to `TGMH27`; a blank
+  `CampCode` now makes registration fail instead of issuing a bad code.
+- Payment page needs a grant from registering or Cek Pendaftaran (`IRegistrationAccess`, encrypted
+  cookie, 2 hours). Cek Pendaftaran moved from GET to POST. Details: `Documentations/07` §2.1.
+- Rate limiting per IP on public forms and staff login (`Middleware/PublicFormRateLimit.cs`).
+  Needs forwarded headers when hosted behind a proxy (`Documentations/08`).
+- 2027 poster theme committed (`ae53597`).
+- The 10 dummy registrations (`0001`…`0010`) were cleared from the dev DB and the counter reset, so the next code is `TGMH27-0001`.
 
 **2026-11-28 — `TODO.md` added** at the solution root: 27 tasks ranked Critical → Low with blockers (OQs), effort and status. Treat it as the live backlog; the list below is the older summary.
 

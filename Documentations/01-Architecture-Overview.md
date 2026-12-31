@@ -85,16 +85,19 @@ load ignores `contactQuery`).
 - GET: loads camps + regions for the selected camp.
 - POST (`OnPostAsync`, everything inline):
   1. Validate camp and region.
-  2. `ClsCommon.GenerateRegistrationCode(campId)` — camp code + running number.
+  2. `ICounterService.NextRegistrationAsync` — `CampCode` + `-` + running number, e.g. `TGMH27-0001`.
   3. `ClsCommon.AssignContactPerson(regionId)` — least-loaded CP in region.
   4. Create `Participant` (running `IdNum` = max + 1).
   5. Create placeholder `Payment` (amount 0, `NotPaid`, `Pending`).
   6. Create `RegistrationContactPerson` + `Registration`.
   7. Three separate `SaveChangesAsync` calls — **not atomic** (Open issue).
-  8. Redirect to `/PaymentPage?registrationId=...`.
+  8. Grant this browser access to the registration (`IRegistrationAccess`), then redirect to
+     `/PaymentPage?registrationId=...`.
 
 ### 4.4 Payment (`/PaymentPage?registrationId=...`)
 
+- **Access check first (GET and POST):** without a valid `IRegistrationAccess` grant the visitor is
+  redirected to Cek Pendaftaran (`/#cek`). See Security doc §2.1.
 - GET: loads registration (participant + camp) and region contact persons; displays amount,
   status, and a proof-upload form.
 - **POST (`OnPostAsync`) is empty** — submitting saves nothing (Open issue; the whole

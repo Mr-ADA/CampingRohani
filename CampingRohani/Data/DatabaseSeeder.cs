@@ -25,6 +25,7 @@ public class DatabaseSeeder
         {
             CampId = 1,
             CampName = "Camping Rohani Mahasiswa 2026",
+            CampCode = "TGMH26",
             Price = 250000m,
             CampLocation = "Pertapaan Karmel, Ngadireso, Tumpang, Malang",
             CampTheme = "Be Courageous",

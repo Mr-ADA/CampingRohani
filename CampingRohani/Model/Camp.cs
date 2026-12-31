@@ -9,6 +9,8 @@ namespace CampingRohani.Model
         public int CampId { get; set; }
         //CAMPING ROHANI SD 2026, CAMPING ROHANI SMP-SMA 2026, CAMPING ROHANI MAHASISWA 2026
         public string CampName { get; set; } = "";
+        // Site + category + 2-digit year: TGMH27, TGSD27, TGSW27 (Tumpang), CESW27 (Cikanyere).
+        // Prefix of every registration code. Required, unique, and fixed once registration opens.
         public string CampCode { get; set; } = "";
         public decimal Price { get; set; } = 0;
         public string CampLocation { get; set; } = "";

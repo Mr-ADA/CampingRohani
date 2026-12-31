@@ -5,7 +5,7 @@ namespace CampingRohani.Services
     /// </summary>
     public interface ICounterService
     {
-        /// <summary>Per-camp registration code, e.g. "TPMH0001".</summary>
+        /// <summary>Per-camp registration code, e.g. "TGMH27-0001".</summary>
         Task<(string RegistrationId, int RunningNumber)> NextRegistrationAsync(int campId, string campCode);
 
         /// <summary>Per-camp-per-day payment id, e.g. "01201120260001".</summary>

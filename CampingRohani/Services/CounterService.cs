@@ -1,4 +1,5 @@
 using CampingRohani.Data;
+using CampingRohani.Helper;
 using CampingRohani.Model;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
@@ -40,10 +41,11 @@ namespace CampingRohani.Services
                 }
 
                 counter.LastRunningNumber++;
+                var registrationId = RegistrationCode.Create(campCode, counter.LastRunningNumber);
                 await _db.SaveChangesAsync();
 
                 if (ownsTransaction) await tx!.CommitAsync();
-                return ($"{campCode}{counter.LastRunningNumber:D4}", counter.LastRunningNumber);
+                return (registrationId, counter.LastRunningNumber);
             }
             catch
             {

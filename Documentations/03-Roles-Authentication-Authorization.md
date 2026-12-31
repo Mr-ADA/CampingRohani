@@ -51,14 +51,17 @@ Program.cs
 - Razor Pages authorization: `[Authorize(Roles = "Master,Admin")]` on admin pages; folder-level
   conventions via `AddRazorPagesOptions().Conventions.AuthorizeFolder("/Admin", "AdminPolicy")`.
 - Public registration/payment pages stay anonymous; the participant's **registration code +
-  phone** acts as the access key (PRD FR-17).
+  phone** acts as the access key (PRD FR-17). **Current** since 2026-12-31: matching both on
+  Cek Pendaftaran, or having just registered, gives that browser 2 hours of access to the
+  payment page through an encrypted cookie (`Services/RegistrationAccess.cs`).
 
 ### 3.3 Page protection map (planned)
 
 | Area | Allowed roles |
 |---|---|
-| `/`, `/RegistrationPage`, `/PaymentPage` | Anonymous (public) |
-| `/Status` (check my registration) | Anonymous (code + phone) |
+| `/`, `/RegistrationPage` | Anonymous (public) |
+| `/#cek` (Cek Pendaftaran) | Anonymous (code + phone) |
+| `/PaymentPage` | Anonymous, but only after registering or passing Cek Pendaftaran |
 | `/Admin/*` (verification queue, recaps, transport, users, audit) | Master, Admin |
 | `/Suster/*` | Suster |
 | `/Transport/*` | TransportPIC |

@@ -14,7 +14,7 @@ Status markers: **Current** = exists in code today · **Planned** = target per P
 |---|---|---|
 | `CampId` | int, PK | |
 | `CampName` | string | e.g., "CAMPING ROHANI SD 2026", "…SMP-SMA 2026", "…MAHASISWA 2026" |
-| `CampCode` | string, unique index | prefix for registration codes, e.g. `TPMH` |
+| `CampCode` | string, unique index | prefix for registration codes, e.g. `TGMH27` (see §6). Required: registration fails while it is blank |
 | `Price` | decimal | base price (HPP). PRD BR-01: SD 350.000, SMP 250.000, Mahasiswa 350.000 |
 | `CampLocation`, `CampTheme` | string | |
 | `ParticipantCategory` | string | e.g., SD / SMP / Mahasiswa |
@@ -67,7 +67,7 @@ Status markers: **Current** = exists in code today · **Planned** = target per P
 
 | Field | Type | Notes |
 |---|---|---|
-| `RegistrationId` | string, PK | generated: `CampCode` + 4-digit running (e.g. `TPMH20260001`) |
+| `RegistrationId` | string, PK | generated: `CampCode` + `-` + 4-digit running (e.g. `TGMH27-0001`) |
 | `ParticipantId` | string FK → Participant (required) | 1:N with participant |
 | `CampId` | int FK → Camp (required) | |
 | `ContactPersonAssignments` | nav | junction `RegistrationContactPersons` |
@@ -126,7 +126,7 @@ Status markers: **Current** = exists in code today · **Planned** = target per P
 
 | Entity | Table | Key / scope | Notes |
 |---|---|---|---|
-| `RegistrationCounter` | `RegistrationCounters` | `CampId` | per-camp sequence → `{CampCode}{running:D4}` |
+| `RegistrationCounter` | `RegistrationCounters` | `CampId` | per-camp sequence → `{CampCode}-{running:D4}` |
 | `PaymentCounter` | `PaymentCounters` | `(CampId, CounterDate)` | per-camp-per-day → `{CampId:D2}{ddMMyyyy}{running:D4}` |
 | `ParticipantCounter` | `ParticipantCounters` | `Year` | per-year → `P{year}{running:D4}` |
 
@@ -191,13 +191,31 @@ erDiagram
 
 | ID | Format | Scope | Generator |
 |---|---|---|---|
-| Registration | `{CampCode}{running:D4}` e.g. `TPMH20260001` | per camp | `ICounterService.NextRegistrationAsync` |
+| Registration | `{CampCode}-{running:D4}` e.g. `TGMH27-0001` | per camp | `ICounterService.NextRegistrationAsync` |
 | Participant | `P{year}{running:D4}` e.g. `P20260001` | per year | `ICounterService.NextParticipantAsync` |
 | Payment | `{CampId:D2}{ddMMyyyy}{running:D4}` | per camp per day | `ICounterService.NextPaymentAsync` |
+
+### Registration code (decided 2026-12-31)
+
+`CampCode` = site + category + 2-digit camp year. Each camp counts from `0001`.
+
+| Camp | `CampCode` | First code |
+|---|---|---|
+| Tumpang Mahasiswa 2027 | `TGMH27` | `TGMH27-0001` |
+| Tumpang SD 2027 | `TGSD27` | `TGSD27-0001` |
+| Tumpang Siswa 2027 | `TGSW27` | `TGSW27-0001` |
+| Cikanyere Siswa (future site) | `CESW27` | `CESW27-0001` |
+
+- **Year, not full date:** camp dates can move after codes are sent out; the year rarely does.
+- **New year or site:** add a camp with its own `CampCode` (`TGMH28`, `CESW27`). No code change needed.
+- **Two batches in one year:** add a letter, e.g. `TGMH27B`.
+- **Never change `CampCode` once registration opens.** Issued codes are primary keys and are not rewritten.
+- Cek Pendaftaran ignores case, spaces and dashes (`tgmh27 0001` works). Logic: `Helper/RegistrationCode.cs`.
 
 All increments are atomic (transaction + `FOR UPDATE` row lock); the registration flow commits
 counters and inserts in one transaction. `Participant.IdNum` / `Payment.IdNum` still store the
 running number for compatibility.
 
-⚠ IDs are sequential/predictable — acceptable for internal use but never a security boundary
+⚠ IDs are sequential/predictable — acceptable for internal use but never a security boundary.
+The payment page therefore needs code + phone, not the code alone
 (see [Security Hardening §2.7](07-Security-Hardening.md)).

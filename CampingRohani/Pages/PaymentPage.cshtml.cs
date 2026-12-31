@@ -25,19 +25,22 @@ namespace CampingRohani.Pages
         private readonly ICounterService _counterService;
         private readonly IWebHostEnvironment _env;
         private readonly IConfiguration _configuration;
+        private readonly IRegistrationAccess _access;
 
         public PaymentPageModel(
             ILogger<PaymentPageModel> logger,
             CampingRohaniContext context,
             ICounterService counterService,
             IWebHostEnvironment env,
-            IConfiguration configuration)
+            IConfiguration configuration,
+            IRegistrationAccess access)
         {
             _logger = logger;
             _context = context;
             _counterService = counterService;
             _env = env;
             _configuration = configuration;
+            _access = access;
         }
 
         [BindProperty(SupportsGet = true)]
@@ -88,8 +91,10 @@ namespace CampingRohani.Pages
         public bool ShowSuccessDialog { get; private set; }
         public string? WhatsAppGroupUrl { get; private set; }
 
-        public async Task OnGetAsync()
+        public async Task<IActionResult> OnGetAsync()
         {
+            if (!_access.IsGranted(RegistrationId)) return RedirectToCheck();
+
             ViewData["ThinFooter"] = true;
             SuccessMessage = TempData[SuccessTempDataKey] as string;
             ShowSuccessDialog = SuccessMessage is not null;
@@ -106,10 +111,14 @@ namespace CampingRohani.Pages
             {
                 ClsHelper.LogError(ex, "Error loading payment page");
             }
+
+            return Page();
         }
 
         public async Task<IActionResult> OnPostAsync()
         {
+            if (!_access.IsGranted(RegistrationId)) return RedirectToCheck();
+
             ViewData["ThinFooter"] = true;
             string? savedProofPath = null;
 
@@ -245,6 +254,13 @@ namespace CampingRohani.Pages
                 ErrorMessage = "Terjadi kesalahan saat memproses pembayaran. Silakan coba lagi.";
                 return Page();
             }
+        }
+
+        // Same answer whether or not the code exists, so this can't be used to find valid codes.
+        private IActionResult RedirectToCheck()
+        {
+            TempData[IndexModel.CheckNoticeKey] = "Masukkan nomor HP dan nomor registrasi untuk membuka halaman pembayaran.";
+            return RedirectToPage("/Index", null, null, "cek");
         }
 
         private async Task LoadAsync()

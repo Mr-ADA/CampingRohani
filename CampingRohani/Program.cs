@@ -83,6 +83,11 @@ namespace CampingRohani
                 builder.Services.AddScoped<ICounterService, CounterService>();
                 builder.Services.AddScoped<ClsCommon>();
 
+                // Payment page access: only the browser that registered or passed Cek Pendaftaran.
+                builder.Services.AddHttpContextAccessor();
+                builder.Services.AddScoped<IRegistrationAccess, RegistrationAccess>();
+                builder.Services.AddPublicFormRateLimit();
+
                 var app = builder.Build();
 
                 // Add error logging middleware
@@ -121,6 +126,7 @@ namespace CampingRohani
                 app.UseStaticFiles();
 
                 app.UseRouting();
+                app.UseRateLimiter();
 
                 app.UseAuthentication();
                 app.UseAuthorization();

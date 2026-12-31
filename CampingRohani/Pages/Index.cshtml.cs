@@ -3,36 +3,58 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.EntityFrameworkCore;
 using CampingRohani.Data;
+using CampingRohani.Helper;
+using CampingRohani.Services;
 
 namespace CampingRohani.Pages
 {
     public class IndexModel : PageModel
     {
         private readonly ILogger<IndexModel> _logger;
+        public const string CheckNoticeKey = "CheckNotice";
+
         private readonly CampingRohaniContext _context;
+        private readonly IRegistrationAccess _access;
         public List<ContactPerson> ContactPersons { get; private set; } = new();
         public List<Camp> Camps { get; private set; } = new();
 
         [BindProperty(SupportsGet = true)]
         public string SearchRegion { get; set; } = string.Empty;
 
-        [BindProperty(SupportsGet = true)]
-        public string SearchPhone { get; set; } = string.Empty;
+        // Submitted by POST only, so phone numbers stay out of URLs, browser history and server logs.
+        [BindProperty]
+        public string? SearchPhone { get; set; }
 
-        [BindProperty(SupportsGet = true)]
-        public string SearchRegistrationId { get; set; } = string.Empty;
+        [BindProperty]
+        public string? SearchRegistrationId { get; set; }
+
+        // Shown when the payment page sent the visitor here to identify themselves first.
+        public string? CheckNotice { get; private set; }
 
         public bool LookupPerformed { get; private set; }
         public bool LookupNotFound { get; private set; }
         public LookupResult? Lookup { get; private set; }
 
-        public IndexModel(ILogger<IndexModel> logger, CampingRohaniContext context)
+        public IndexModel(ILogger<IndexModel> logger, CampingRohaniContext context, IRegistrationAccess access)
         {
             _logger = logger;
             _context = context;
+            _access = access;
         }
 
         public async Task OnGetAsync()
+        {
+            CheckNotice = TempData[CheckNoticeKey] as string;
+            await LoadPageAsync();
+        }
+
+        public async Task OnPostCheckAsync()
+        {
+            await LoadPageAsync();
+            await PerformLookupAsync();
+        }
+
+        private async Task LoadPageAsync()
         {
             ViewData["BodyClass"] = "home-page";
 
@@ -58,8 +80,6 @@ namespace CampingRohani.Pages
                 AsNoTracking()
                 .OrderBy(camp => camp.StartDate)
                 .ToListAsync();
-
-            await PerformLookupAsync();
         }
 
         /// <summary>
@@ -68,8 +88,8 @@ namespace CampingRohani.Pages
         /// </summary>
         private async Task PerformLookupAsync()
         {
-            var phone = SearchPhone.Trim();
-            var code = SearchRegistrationId.Trim();
+            var phone = (SearchPhone ?? "").Trim();
+            var code = RegistrationCode.Compact(SearchRegistrationId);
 
             if (phone.Length == 0 || code.Length == 0)
             {
@@ -83,13 +103,16 @@ namespace CampingRohani.Pages
                 .Include(r => r.Participant)
                 .Include(r => r.Camp)
                 .Include(r => r.Payments)
-                .FirstOrDefaultAsync(r => r.RegistrationId == code);
+                .FirstOrDefaultAsync(r => r.RegistrationId.Replace("-", "") == code);
 
             if (registration is null || !PhonesMatch(registration.Participant.Phone, phone))
             {
                 LookupNotFound = true;
                 return;
             }
+
+            // Code + phone match: this browser may now open the payment page.
+            _access.Grant(registration.RegistrationId);
 
             // Ignore the "NotPaid" placeholder when describing the latest payment.
             var realPayments = registration.Payments

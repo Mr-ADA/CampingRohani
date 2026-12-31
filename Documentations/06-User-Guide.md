@@ -34,8 +34,10 @@ Plain-language walkthroughs for each role. The UI is Indonesian; screens follow 
 4. You will see "Waiting for verification". An admin checks every proof.
 
 ### 1.3 Check status
-- Reopen the payment page (or the "check my registration" page) with your registration code +
-  phone. Statuses: **Pending** (waiting), **Verified/Success** (accepted), **Rejected** (see
+- On the home page, open **Cek Pendaftaran** and enter your phone number and registration code
+  (e.g. `TGMH27-0001`; capitals and the dash don't matter). From there you can continue to the
+  payment page. After 2 hours the payment page asks you to check again.
+- Statuses: **Pending** (waiting), **Verified/Success** (accepted), **Rejected** (see
   reason and upload a new proof).
 
 ### 1.4 Cancel

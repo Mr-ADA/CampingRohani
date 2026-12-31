@@ -36,6 +36,13 @@ Restart=always
 
 Reverse-proxy with nginx/Caddy + Let's Encrypt for HTTPS.
 
+⚠ **Behind any reverse proxy (nginx, Caddy, Cloudflare), configure forwarded headers first** — not in
+the code yet. Without it every visitor appears to have the proxy's IP address and they all share one
+rate limit. Add `UseForwardedHeaders` before the other middleware and trust only the proxy's address.
+
+**Keep Data Protection keys between deploys** (`PersistKeysToFileSystem` if the host doesn't).
+If they are lost, staff are signed out and participants must use Cek Pendaftaran again.
+
 ### 3.3 Docker (optional)
 
 `Dockerfile` with `mcr.microsoft.com/dotnet/aspnet:8.0`, plus a MySQL container; compose file
@@ -59,7 +66,7 @@ for the pair. Not required for a community scale.
    ([Data Model §4](02-Data-Model.md)) — regenerate a clean migration before the first
    production deploy.
 4. Seed event data via the admin UI (Master): camps (prices: SD 350.000 / SMP 250.000 /
-   Mahasiswa 350.000; deadline; WA links), regions, contact persons + bank accounts, transport
+   Mahasiswa 350.000; deadline; WA links; **`CampCode`**, e.g. `TGMH27` — [Data Model §6](02-Data-Model.md)), regions, contact persons + bank accounts, transport
    sections (cost + markup, capacity, PIC), user accounts.
 5. **Backup:** nightly `mysqldump` (or host backup); test restore at least once before the event.
 
@@ -74,6 +81,7 @@ for the pair. Not required for a community scale.
 ## 7. Pre-event checklist (2 weeks before)
 
 - [ ] Phase 0 security fixes shipped ([Security doc](07-Security-Hardening.md)).
+- [ ] Every camp has the right `CampCode` before registration opens (it can't change afterwards).
 - [ ] Camps, prices, deadlines, regions, CPs, transport sections, WA links configured.
 - [ ] Master/Admin/Suster/PIC accounts created; Master password changed.
 - [ ] Registration test end-to-end (register → pay → upload proof → verify → recap) by 3 people.

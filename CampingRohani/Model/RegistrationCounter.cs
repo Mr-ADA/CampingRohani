@@ -4,7 +4,7 @@ namespace CampingRohani.Model
 {
     /// <summary>
     /// Running-number counter for registration codes. One independent sequence per camp.
-    /// Format: {CampCode}{LastRunningNumber:D4}, e.g. TPMH0001.
+    /// Format: {CampCode}-{LastRunningNumber:D4}, e.g. TGMH27-0001.
     /// </summary>
     public class RegistrationCounter
     {

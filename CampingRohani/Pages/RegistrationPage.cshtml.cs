@@ -15,12 +15,14 @@ namespace CampingRohani.Pages
         private readonly CampingRohaniContext _context;
         private readonly ClsCommon _common;
         private readonly ICounterService _counterService;
+        private readonly IRegistrationAccess _access;
 
-        public RegistrationPageModel(CampingRohaniContext context, ClsCommon common, ICounterService counterService)
+        public RegistrationPageModel(CampingRohaniContext context, ClsCommon common, ICounterService counterService, IRegistrationAccess access)
         {
             _context = context;
             _common = common;
             _counterService = counterService;
+            _access = access;
         }
 
         [BindProperty]
@@ -223,6 +225,8 @@ namespace CampingRohani.Pages
 
                 ClsHelper.LogInfo($"Registration successful: {registrationId} for participant: {participantId}");
 
+                // This browser just registered, so it may open the payment page.
+                _access.Grant(registrationId);
                 return RedirectToPage("PaymentPage", new { registrationId = registrationId });
             }
             catch(Exception ex)

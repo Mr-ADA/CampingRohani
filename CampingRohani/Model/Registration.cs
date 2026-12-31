@@ -5,7 +5,7 @@ namespace CampingRohani.Model
 {
     public class Registration
     {
-        [Key] //ID is a combination of CampCode + DDMMYY + RunningNumber (4 digits), e.g., TPMH20260001
+        [Key] //CampCode + "-" + running number (4 digits), e.g. TGMH27-0001. See Helper/RegistrationCode
         public required string RegistrationId { get; set; } = "";
         // Many-to-one: Many registrations point to one participant
         public required string ParticipantId { get; set; } = "";

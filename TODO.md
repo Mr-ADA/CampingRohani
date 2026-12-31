@@ -14,10 +14,9 @@
 
 | # | Priority | Task | Why | Blocked by | Effort | Status |
 |---|---|---|---|---|---|---|
-| 1 | 🔴 Critical | **Apply the `AddAdminIdentity` migration** (`Update-Database`), build, and smoke-test: dev login `/admin/login` → payments queue → verify / reject → Cek Pendaftaran shows the new balance | The migration file exists but the app now seeds Identity tables at startup, so **the app crashes on start** until the DB is updated. The admin area and payment success dialog haven't been through a build test yet | — | S | **New** — waiting on you |
 | 2 | 🔴 Critical | **Change the MySQL `root` password** (and ideally create a least-privilege app user), then put the new one in User Secrets | The old password is still readable in git history on GitHub. Moving it to User Secrets is done; the password itself still has to change | — | S | Partial (connection string now in User Secrets, `appsettings*.json` have no password) |
-| 3 | 🔴 Critical | Payment page must require **code + phone** (or an unguessable token), not the registration code alone | Codes are sequential (`TPMH20260001`, `…0002`), so a stranger can still open someone else's payment page, see their name and upload a proof. Cek Pendaftaran already checks phone; `PaymentPage` doesn't | — | S–M | Open |
 | 4 | 🔴 Critical | Get committee answers to **OQ-1** (DP amount + due date), **OQ-2** (early bird), **OQ-4** (H-14…H-7 refund), **OQ-11** (central vs per-CP bank account), plus the **WhatsApp group invite link** | They block real pricing, refund and fund-recording code. The success dialog has no link to show until you set `WhatsAppGroupUrl` | Committee | Meeting | Waiting |
+| 28 | 🔴 Critical | **Before opening registration:** clear any new test registrations + reset the counter, and give the SD and Siswa camps their `CampCode` (`TGSD27`, `TGSW27`) when they are added | `CampCode` can't change once codes are issued | — | S | Partial (Mahasiswa set to `TGMH27`; old dummy data cleared 2026-12-31) |
 
 ## Next: MVP must-haves (Phase 1)
 
@@ -26,10 +25,9 @@
 | 5 | 🟠 High | Harden registration POST: check `ModelState.IsValid`, reject when `Camp.IsRegistrationOpen` is false, block a second registration for the same person + camp (BR-11), show an error instead of failing silently | Unchanged since 2026-11-28: the POST still skips validation and the open/closed flag | — | M | Open |
 | 6 | 🟠 High | Pricing engine in `Services/` (FR-07): DP amount, early bird, full price; replace the **Rp50.000 placeholder** `PaymentPageModel.MinDpAmount` | Users must never set the price; the DP minimum is still a guess | OQ-1, OQ-2 (#4) | M | Partial (Full = remaining balance; DP counted in balance) |
 | 7 | 🟠 High | Auto-close registration at deadline (FR-06 / BR-08): `RegistrationDeadline` per camp, server-side check in Asia/Jakarta time, Master/Admin override | Only a manual `IsRegistrationOpen` flag exists, and the registration POST ignores it (#5) | OQ-8 (dates) | M | Open |
-| 8 | 🟠 High | Rate limiting on registration, payment, Cek Pendaftaran and `/admin/login` (`AddRateLimiter`), optional CAPTCHA | Spam fills the DB; slows guessing code + phone. Login has account lockout but no IP limit | — | S | Open |
-| 9 | 🟠 High | Startup hygiene: run `DatabaseSeeder` only in Development, drop the blocking `.Wait()`, decide how migrations run on deploy; make sure the server never runs as `Development` (it would create the test admin with the password in `IdentitySeeder.cs`) | A seeding error still kills startup (see #1), and the dev test login must never exist in production | — | S | Open |
-| 10 | 🟠 High | Hosting + deployment: pick host, production MySQL, HTTPS, backups + tested restore, set `SeedSuperAdmin` + `WhatsAppGroupUrl` as env vars (`Documentations/08`) | Needed before the public link goes out | #2 | M | Open |
-| 11 | 🟠 High | Push `development` to GitHub once #1 passes, then open a PR into `master` | Today's admin work exists only on your laptop | #1 | S | Open — ask Claude when ready |
+| 9 | 🟠 High | Startup hygiene: run `DatabaseSeeder` only in Development, drop the blocking `.Wait()`, decide how migrations run on deploy; make sure the server never runs as `Development` (it would create the test admin with the password in `IdentitySeeder.cs`) | A seeding error still kills startup, and the dev test login must never exist in production | — | S | Open |
+| 10 | 🟠 High | Hosting + deployment: pick host, forwarded headers if behind a proxy (rate limiting depends on it), production MySQL, HTTPS, backups + tested restore, set `SeedSuperAdmin` + `WhatsAppGroupUrl` as env vars (`Documentations/08`) | Needed before the public link goes out | #2 | M | Open |
+| 11 | 🟠 High | Push `development` to GitHub, then open a PR into `master` | The 2027 theme commit (and later work) exists only on your laptop | — | S | Open — ask Claude when ready |
 
 ## Then: remaining MVP features + quality
 
@@ -59,7 +57,7 @@
 
 ## Done
 
-**2026-11-29** (committed on `development`, not pushed; build test pending in #1)
+**2026-11-29** (committed on `development`, not pushed)
 - Identity + roles (SuperAdmin, Master, Admin, Suster, TransportPIC), `/admin/login` with lockout, venue scope, dev test login
 - `/admin/logs` locked to Admin policy
 - Path traversal in `ClsHelper.ReadLogFile` fixed (only `Log_yyyy-MM-dd.txt` accepted)
@@ -67,6 +65,15 @@
 - Cek Pendaftaran counts pending + verified DP and shows the remaining amount
 - Payment success dialog with WhatsApp group button, redirect to home after payment
 - Connection string moved to User Secrets; `appsettings.Development.json` git-ignored
+
+**2026-11-30**
+- Applied the `AddAdminIdentity` migration, built, and logged in to `/admin/login` with the dev admin (confirmed by Allen)
+
+**2026-12-31**
+- 2027 poster theme on home, registration and payment pages
+- Registration code format `TGMH27-0001` (site + category + year + number)
+- #3 Payment page requires code + phone (or having just registered), on GET and POST
+- #8 Rate limiting on registration, payment, Cek Pendaftaran and `/admin/login` (no CAPTCHA)
 
 **Before 2026-11-29**
 - Data model refactor, single clean `InitialCreate` (2026-11-19)
@@ -77,5 +84,4 @@
 
 ## Suggested order
 
-**#1** (today, it unblocks running the app) → **#2** and **#3** (both small) → **#11** push →
-**#5** → **#8** → **#9** · chase **#4** with the committee in parallel.
+**#2** → **#28** → **#11** push → **#5** → **#9** · chase **#4** with the committee in parallel.

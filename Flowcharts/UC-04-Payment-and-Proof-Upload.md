@@ -4,14 +4,16 @@
 |---|---|
 | **Actors** | User, System |
 | **Trigger** | User reached the payment page after registration (or reopens it later) |
-| **Preconditions** | Registration exists with a `NotPaid` placeholder payment |
+| **Preconditions** | Registration exists with a `NotPaid` placeholder payment; this browser just registered or passed Cek Pendaftaran (code + phone) |
 | **Postconditions** | Payment record of the selected type is saved with an uploaded proof and status `Pending` |
 | **Business rules** | BR-03…BR-05 (payment types, DP, early bird), BR-10 (one proof per payment), FR-08, FR-09 |
 
 ```mermaid
 flowchart TD
     subgraph U["User / Parent"]
-        U1(["Open payment page"]) --> U2["Select payment type:<br/>DP / Early Bird / Full / Transportation"]
+        U1(["Open payment page"]) --> C0
+        U0["Cek Pendaftaran:<br/>enter code + phone"]
+        U2["Select payment type:<br/>DP / Early Bird / Full / Transportation"]
         U2 --> U3["System shows amount due<br/>and bank account (CP)"]
         U3 --> U4["Transfer the money via<br/>bank / e-wallet"]
         U4 --> U5["Tap 'Upload proof'"]
@@ -21,6 +23,7 @@ flowchart TD
     end
 
     subgraph Y["System"]
+        C0{"Browser has access to<br/>this registration?"}
         C1{"Amount computed by<br/>pricing engine?"}
         C2{"File valid?<br/>(JPG/PNG, max 5 MB)"}
         A1["Compress image on device"]
@@ -30,6 +33,8 @@ flowchart TD
         A5["Show error: invalid file,<br/>offer retry"]
     end
 
+    C0 -- "No" --> U0 --> C0
+    C0 -- "Yes" --> U2
     U2 --> C1
     C1 -- "No" --> A4 --> U2
     C1 -- "Yes" --> U3
